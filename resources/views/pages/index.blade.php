@@ -62,6 +62,14 @@
                 "description": "Indonesian maritime manning agency connecting STCW-verified seafarers with international shipowners.",
                 "email": "ardsonmaritime@outlook.com",
                 "telephone": "+6285211254485",
+                "contactPoint": {
+                    "@type": "ContactPoint",
+                    "telephone": "+6285211254485",
+                    "email": "ardsonmaritime@outlook.com",
+                    "contactType": "customer service",
+                    "areaServed": "Worldwide",
+                    "availableLanguage": ["English", "Indonesian"]
+                },
                 "address": {
                     "@type": "PostalAddress",
                     "streetAddress": "Purbalingga",
