@@ -16,6 +16,7 @@
                     </div>
                     <select data-filter-select="status" class="field toolbar-select" aria-label="Filter vacancies by status">
                         <option value="">All statuses</option>
+                        <option value="pending">Pending review</option>
                         <option value="open">Open</option>
                         <option value="filled">Filled</option>
                         <option value="closed">Closed</option>

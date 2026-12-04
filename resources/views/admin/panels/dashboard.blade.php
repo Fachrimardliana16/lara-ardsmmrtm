@@ -18,6 +18,11 @@
                         <div class="metric__hint" data-metric-hint="totalJobs">– total published</div>
                     </div>
                     <div class="metric">
+                        <div class="metric__label">Pending vacancies</div>
+                        <div class="metric__value" data-metric="pendingJobs">–</div>
+                        <div class="metric__hint">Submitted by principals</div>
+                    </div>
+                    <div class="metric">
                         <div class="metric__label">Seafarer registrations</div>
                         <div class="metric__value" data-metric="seafarers">–</div>
                         <div class="metric__hint">Candidates in the pool</div>

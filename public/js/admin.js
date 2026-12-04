@@ -138,6 +138,7 @@
             open: 'badge--open',
             filled: 'badge--filled',
             closed: 'badge--muted',
+            pending: 'badge--pending',
             pending_verification: 'badge--pending',
             received: 'badge--unread',
             unread: 'badge--unread',
@@ -835,14 +836,17 @@
                     ${job.vessel_name ? `<span class="sub">${escapeHtml(/^mv\b/i.test(job.vessel_name) ? job.vessel_name : `MV ${job.vessel_name}`)}</span>` : ''}
                     ${job.flag_state ? `<span class="sub">Flag: ${escapeHtml(job.flag_state)}</span>` : ''}
                 </td>
-                <td>${escapeHtml(job.principal)}</td>
+                <td>
+                    ${escapeHtml(job.principal)}
+                    ${job.contact_email ? `<span class="sub">${escapeHtml(job.contact_email)}</span>` : ''}
+                </td>
                 <td>${money(job.salary_min, job.salary_max)}</td>
                 <td>${formatDate(job.joining_date)}</td>
                 <td>${statusBadge(job.status)}</td>
                 <td>
                     <div class="cell-actions">
                         <button type="button" class="btn btn--soft btn--sm" data-edit-job="${escapeHtml(job.id)}">Edit</button>
-                        <button type="button" class="btn btn--ghost btn--sm" data-toggle-status="${escapeHtml(job.id)}">${job.status === 'open' ? 'Close' : 'Reopen'}</button>
+                        <button type="button" class="btn btn--ghost btn--sm" data-toggle-status="${escapeHtml(job.id)}">${job.status === 'open' ? 'Close' : (job.status === 'pending' ? 'Publish' : 'Reopen')}</button>
                         <button type="button" class="btn btn--ghost btn--danger btn--sm" data-delete-job="${escapeHtml(job.id)}">Delete</button>
                     </div>
                 </td>
@@ -946,7 +950,7 @@
             if (!job) return showToast('Vacancy not found.', 'error');
             eyebrow.textContent = 'Edit vacancy';
             title.textContent = `Update ${job.title}`;
-            $('#job-title').value = job.title || '';
+            setSelectValue('#job-title', job.title || '');
             setSelectValue('#job-category', job.category || 'deck');
             setSelectValue('#job-vessel-type', job.vessel_type || 'Container Vessel');
             $('#job-vessel-name').value = job.vessel_name || '';
@@ -957,6 +961,19 @@
             $('#job-joining').value = (job.joining_date || '').slice(0, 10);
             $('#job-duration').value = job.contract_duration || '';
             $('#job-status').value = job.status || 'open';
+            const submission = $('[data-job-submission]');
+            if (submission) {
+                const contact = [job.contact_name, job.contact_email, job.contact_phone]
+                    .map((v) => String(v || '').trim())
+                    .filter(Boolean)
+                    .join(' · ');
+                const notes = String(job.notes || '').trim();
+                const contactEl = $('[data-job-submission-contact]');
+                const notesEl = $('[data-job-submission-notes]');
+                if (contactEl) contactEl.textContent = contact;
+                if (notesEl) notesEl.textContent = notes;
+                submission.hidden = !contact && !notes;
+            }
             resetJobPhotoInput();
             setJobPhoto(job.image || '', job.image ? 'Current photo. Choose a new file to replace it.' : 'Optional. Compressed to WebP automatically.');
         } else {
@@ -964,6 +981,8 @@
             title.textContent = 'Publish a position';
             form.reset();
             $('#job-status').value = 'open';
+            const submission = $('[data-job-submission]');
+            if (submission) submission.hidden = true;
             resetJobPhotoInput();
             setJobPhoto('', 'Optional. Compressed to WebP automatically.');
         }

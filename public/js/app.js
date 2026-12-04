@@ -682,6 +682,53 @@
             });
         }
 
+        // Principal vacancy submission with optional photo
+        const vacancyForm = $('#principal-vacancy-form');
+        if (vacancyForm) {
+            vacancyForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const status = $('[data-vacancy-submit-status]');
+                const setStatus = (message, isError = false) => {
+                    if (!status) return;
+                    status.textContent = message;
+                    status.style.color = isError ? 'var(--danger)' : 'var(--success)';
+                };
+
+                if (!vacancyForm.reportValidity()) {
+                    setStatus('Please complete the required fields.', true);
+                    return;
+                }
+                const photo = $('#pv-photo');
+                if (photo && photo.files && photo.files[0] && photo.files[0].size > 15 * 1024 * 1024) {
+                    setStatus('Photo must be 15 MB or smaller.', true);
+                    return;
+                }
+
+                setBusy(vacancyForm, true);
+                setStatus('Submitting vacancy for review…');
+                try {
+                    const formData = new FormData(vacancyForm);
+                    const res = await apiRequest('/principals/vacancy', {
+                        method: 'POST',
+                        body: formData
+                    }, 60000);
+                    const id = res && res.data && res.data.id ? ' Reference: ' + res.data.id + '.' : '';
+                    vacancyForm.reset();
+                    setStatus('Vacancy submitted for review.' + id + ' Our crewing desk will contact you after verification.');
+                    showToast('Vacancy submitted for review.' + id, 'success', 6000);
+                    if (window.va && typeof window.va === 'function') {
+                        window.va('event', { name: 'principal_vacancy_submitted' });
+                    }
+                } catch (err) {
+                    const message = (err.data && err.data.message) || err.message || 'Submission failed. Please try again.';
+                    setStatus(message, true);
+                    showToast(message, 'error');
+                } finally {
+                    setBusy(vacancyForm, false);
+                }
+            });
+        }
+
         // Contact form
         const contactForm = $('#contact-form');
         if (contactForm) {

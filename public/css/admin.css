@@ -923,6 +923,17 @@ select.toolbar-select.field { display: inline-block; }
     object-fit: cover;
     vertical-align: middle;
 }
+.principal-submission {
+    margin: 0.9rem 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+}
+.principal-submission p { margin: 0.25rem 0 0; overflow-wrap: anywhere; }
+.principal-submission p:empty { display: none; }
 
 /* ============================================================
    REVEAL

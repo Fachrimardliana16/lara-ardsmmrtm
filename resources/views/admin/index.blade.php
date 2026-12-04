@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#062a44">
     <title>Admin Console — Ardson Maritime</title>
     <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="../css/styles.min.css?v=242a56dd8a">
-    <link rel="stylesheet" href="../css/admin.min.css?v=dc1cb29eb4">
+    <link rel="stylesheet" href="../css/styles.min.css?v=6ceeef0d5e">
+    <link rel="stylesheet" href="../css/admin.min.css?v=78800fdc90">
     <link rel="stylesheet" href="../css/admin-mobile.min.css?v=49790e8b5a">
 </head>
 <body>
@@ -354,10 +354,17 @@
                 <div class="field">
                     <label for="job-status">Status</label>
                     <select id="job-status" name="status">
+                        <option value="pending">Pending review</option>
                         <option value="open">Open</option>
                         <option value="filled">Filled</option>
                         <option value="closed">Closed</option>
                     </select>
+                </div>
+
+                <div class="principal-submission" data-job-submission hidden>
+                    <strong>Submitted by principal</strong>
+                    <p data-job-submission-contact></p>
+                    <p data-job-submission-notes></p>
                 </div>
 
                 <button type="submit" class="btn btn--primary btn--block">Save vacancy</button>
@@ -888,6 +895,6 @@
     </script>
     <script src="../js/sanitize.min.js?v=0ab2235321" defer></script>
     <script src="../js/admin-utils.min.js?v=a6bf817fcb" defer></script>
-    <script src="../js/admin.min.js?v=8f47ba7c4a" defer></script>
+    <script src="../js/admin.min.js?v=e8f2b77e48" defer></script>
 </body>
 </html>

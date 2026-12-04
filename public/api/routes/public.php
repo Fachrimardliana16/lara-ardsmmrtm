@@ -6,6 +6,8 @@ use Ardson\Clock;
 use Ardson\Db;
 use Ardson\FileSignature;
 use Ardson\FormRules;
+use Ardson\Logger;
+use Ardson\Media;
 use Ardson\Notifier;
 use Ardson\Response;
 use Ardson\Storage;
@@ -49,7 +51,7 @@ return static function ($router): void {
 
     $router->get('/v1/jobs/{id}', static function (array $params): void {
         $job = Store::getJob($params['id']);
-        if ($job === null) {
+        if ($job === null || (string) ($job['status'] ?? '') === 'pending') {
             Response::fail('Vacancy not found', 404);
         }
         Response::ok(['data' => $job]);
@@ -201,6 +203,82 @@ return static function ($router): void {
             'data' => ['reference' => $record['reference']],
         ], 201);
     }, ['limit' => $publicLimit]);
+
+    /* ---------------------------------------------------------------- */
+    /* Principal vacancy submission                                     */
+    /* ---------------------------------------------------------------- */
+
+    $router->post('/v1/principals/vacancy', static function ($params, $request) use ($publicLimit): void {
+        $body = $request->body();
+
+        // Silent bot trap. Real principals never fill the hidden field.
+        if (trim((string) ($body['website'] ?? '')) !== '') {
+            Response::fail('Submission rejected.', 422);
+        }
+
+        Validator::check(FormRules::principalVacancy(), $body);
+
+        $imageUrl = '';
+        $photo = $request->file('photo');
+        if ($photo !== null) {
+            $ext = strtolower((string) pathinfo((string) ($photo['name'] ?? ''), PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'avif', 'tif', 'tiff', 'gif'], true)) {
+                Response::fail('Photo must be a JPG, PNG, WebP, AVIF, TIFF, or GIF image.', 422);
+            }
+            if ((int) ($photo['size'] ?? 0) > 15 * 1024 * 1024) {
+                Response::fail('Photo must be 15 MB or smaller.', 422);
+            }
+            try {
+                $media = Media::processUpload($photo);
+            } catch (\RuntimeException $e) {
+                Logger::file('[principal-vacancy] ' . $e->getMessage());
+                Response::fail('Could not process that photo. Try a different image.', 500);
+            }
+            if (($media['type'] ?? '') !== 'image') {
+                Response::fail('Photo must be an image.', 422);
+            }
+            $imageUrl = (string) ($media['url'] ?? '');
+        }
+
+        $contactEmail = strtolower(trim((string) ($body['email'] ?? '')));
+        $record = Store::createJob([
+            'title' => (string) ($body['title'] ?? ''),
+            'category' => (string) ($body['category'] ?? 'deck'),
+            'vessel_type' => (string) ($body['vessel_type'] ?? 'Other Vessel'),
+            'vessel_name' => (string) ($body['vessel_name'] ?? ''),
+            'principal' => (string) ($body['company_name'] ?? ''),
+            'flag_state' => (string) ($body['flag_state'] ?? ''),
+            'salary_min' => $body['salary_min'] ?? null,
+            'salary_max' => $body['salary_max'] ?? null,
+            'contract_duration' => (string) ($body['contract_duration'] ?? ''),
+            'joining_date' => (string) ($body['joining_date'] ?? ''),
+            'image' => $imageUrl,
+            'status' => 'pending',
+            'extra' => [
+                'contact_name' => trim((string) ($body['contact_name'] ?? '')),
+                'contact_email' => $contactEmail,
+                'contact_phone' => trim((string) ($body['phone'] ?? '')),
+                'notes' => trim((string) ($body['notes'] ?? '')),
+                'submission' => 'principal',
+            ],
+        ]);
+
+        Notifier::send('New vacancy submitted by principal', [
+            'Company: ' . $record['principal'],
+            'Contact: ' . trim((string) ($body['contact_name'] ?? '')) . ' <' . $contactEmail . '>',
+            'Position: ' . $record['title'],
+            'Vessel: ' . $record['vessel_type'] . ($record['vessel_name'] !== '' ? ' · ' . $record['vessel_name'] : ''),
+            'Joining: ' . $record['joining_date'],
+            'Photo: ' . ($imageUrl !== '' ? $imageUrl : 'not supplied'),
+            'Review: admin → Vacancies → Pending review',
+        ]);
+        Logger::record('info', 'Principal submitted vacancy', (string) $record['id'], $record['principal'] . ' · ' . $record['title']);
+
+        Response::ok([
+            'message' => 'Vacancy submitted for review. Our crewing desk will verify it before publication.',
+            'data' => ['id' => $record['id']],
+        ], 201);
+    }, ['limit' => ['max' => 5, 'window' => 3600, 'bucket' => 'principal-vacancy']]);
 
     /* ---------------------------------------------------------------- */
     /* Principal crew requests                                          */

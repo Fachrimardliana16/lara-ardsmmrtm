@@ -68,7 +68,9 @@ final class Store
             'image' => (string) ($payload['image'] ?? ''),
             'status' => (string) ($payload['status'] ?? 'open'),
             'posted_at' => Clock::isoNow(),
-            'extra' => null,
+            'extra' => isset($payload['extra']) && is_array($payload['extra'])
+                ? json_encode($payload['extra'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+                : null,
         ];
         Db::insert('jobs', $row);
         return self::jobFromRow($row);

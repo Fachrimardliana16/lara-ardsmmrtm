@@ -88,7 +88,7 @@ class SeoMetadata
                     return $response;
                 }
             }
-            if ($row === null) {
+            if ($row === null || (string) ($row['status'] ?? '') === 'pending') {
                 $response->setStatusCode(404);
                 $html = $this->title($html, 'Vacancy not found — Ardson Maritime');
                 $html = $this->meta($html, 'name', 'description', 'The requested maritime vacancy could not be found.');

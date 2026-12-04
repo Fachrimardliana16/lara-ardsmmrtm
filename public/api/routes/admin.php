@@ -245,6 +245,7 @@ return static function ($router): void {
             'insights' => (int) Db::value("SELECT COUNT(*) FROM `insights` WHERE `status` = 'published'"),
             'newSeafarers' => (int) Db::value("SELECT COUNT(*) FROM `seafarers` WHERE `status` = 'new'"),
             'newRequests' => (int) Db::value("SELECT COUNT(*) FROM `crew_requests` WHERE `status` IN ('new','emergency')"),
+            'pendingJobs' => (int) Db::value("SELECT COUNT(*) FROM `jobs` WHERE `status` = 'pending'"),
         ];
 
         $recentSeafarers = [];
@@ -390,7 +391,7 @@ return static function ($router): void {
         'salary_max' => ['label' => 'Maximum salary', 'type' => 'number', 'min' => 0],
         'salary_currency' => ['label' => 'Salary currency', 'maxLength' => 8],
         'image' => ['label' => 'Vacancy photo', 'maxLength' => 255],
-        'status' => ['label' => 'Status', 'enum' => ['open', 'closed', 'filled']],
+        'status' => ['label' => 'Status', 'enum' => ['open', 'closed', 'filled', 'pending']],
     ];
 
     $jobPatchRules = array_map(static function (array $rule): array {
@@ -402,7 +403,7 @@ return static function ($router): void {
         $jobs = Store::listAllJobsNewest();
         $status = strtolower((string) $request->query('status', ''));
         $category = strtolower((string) $request->query('category', ''));
-        if (in_array($status, ['open', 'closed', 'filled'], true)) {
+        if (in_array($status, ['open', 'closed', 'filled', 'pending'], true)) {
             $jobs = array_values(array_filter($jobs, static fn(array $job): bool => $job['status'] === $status));
         }
         if (in_array($category, ['deck', 'engine', 'hotel'], true)) {
@@ -438,6 +439,9 @@ return static function ($router): void {
             Response::fail('Vacancy not found.', 404);
         }
         Validator::check($jobPatchRules, $body);
+        if (($body['status'] ?? '') === 'open' && $before['status'] === 'pending') {
+            $body['posted_at'] = Clock::isoNow();
+        }
         $job = Store::updateJob($params['id'], $body);
         if ($job === null) {
             Response::fail('Vacancy not found.', 404);

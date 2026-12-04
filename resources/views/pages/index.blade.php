@@ -40,7 +40,7 @@
         imagesrcset="/uploads/hero/hero-mx99q202-c39b62-800.webp 800w, /uploads/hero/hero-mx99q202-c39b62-1200.webp 1200w, /uploads/hero/hero-mx99q202-c39b62.webp 1600w"
         imagesizes="100vw">
     <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/site.min.css?v=22cadebde4">
+    <link rel="stylesheet" href="css/site.min.css?v=622990fc9d">
 
     <script type="application/ld+json">
     {
@@ -192,6 +192,10 @@
                             <span class="dropdown-item__title">Submit Crew Request</span>
                             <span class="dropdown-item__desc">Send your crewing specification</span>
                         </button>
+                        <a href="principals.html#post-vacancy" class="dropdown-item" data-nav-page="principals">
+                            <span class="dropdown-item__title">Post a Vacancy</span>
+                            <span class="dropdown-item__desc">Publish a verified opening with a photo</span>
+                        </a>
                     </div>
                 </div>
 
@@ -251,6 +255,7 @@
                     <a href="about.html#standards" data-nav-page="about">Verification &amp; Standards</a>
                     <a href="emergency.html" data-nav-page="emergency">Emergency Replacement</a>
                     <button type="button" data-open-modal="principal-modal">Submit Crew Request</button>
+                <a href="principals.html#post-vacancy">Post a Vacancy</a>
                 </div>
             </div>
 
@@ -476,7 +481,7 @@
                 </div>
 
                 <div id="job-cards-container" class="jobs-grid" data-limit="6">
-                    <!-- Rendered by js/app.min.js?v=e7075407a8 -->
+                    <!-- Rendered by js/app.min.js?v=a37b09ffaf -->
                 </div>
 
                 <div id="jobs-loading" class="jobs-skeleton" aria-hidden="true">
@@ -988,7 +993,7 @@
             gtag('config', window.ARDSON_CONFIG.ga4Id);
         }
     </script>
-    <script src="js/common.min.js?v=9bedad6f6d" defer></script>
+    <script src="js/common.min.js?v=ac69877126" defer></script>
     <script src="js/pages.min.js?v=a794034371" defer></script>
 </body>
 </html>

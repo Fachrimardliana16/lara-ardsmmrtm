@@ -2190,6 +2190,13 @@ dl.about-facts > div:hover {
    ============================================================ */
 .field { display: grid; gap: 0.35rem; }
 
+#principal-vacancy-form .form-grid + .form-grid,
+#principal-vacancy-form > .field,
+#principal-vacancy-form .consent,
+#principal-vacancy-form button[type="submit"] {
+    margin-top: 1rem;
+}
+
 .field label,
 .field > span {
     font-size: 0.78rem;
