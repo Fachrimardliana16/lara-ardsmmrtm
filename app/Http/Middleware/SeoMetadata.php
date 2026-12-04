@@ -46,7 +46,11 @@ class SeoMetadata
 
         $html = (string) $response->getContent();
         if ($path === '' || $path === 'index.html') {
-            $row = $pdo->query('SELECT data FROM settings LIMIT 1')->fetch();
+            try {
+                $row = $pdo->query('SELECT data FROM settings LIMIT 1')->fetch();
+            } catch (\Throwable $e) {
+                return $response;
+            }
             $settings = is_array($row) ? json_decode((string) $row['data'], true) : null;
             $items = is_array($settings) ? ($settings['blocks']['faq']['items'] ?? null) : null;
             $questions = [];
@@ -76,9 +80,13 @@ class SeoMetadata
             $id = trim((string) $request->query('id', ''));
             $row = null;
             if ($id !== '') {
-                $stmt = $pdo->prepare('SELECT * FROM jobs WHERE id = ? LIMIT 1');
-                $stmt->execute([$id]);
-                $row = $stmt->fetch() ?: null;
+                try {
+                    $stmt = $pdo->prepare('SELECT * FROM jobs WHERE id = ? LIMIT 1');
+                    $stmt->execute([$id]);
+                    $row = $stmt->fetch() ?: null;
+                } catch (\Throwable $e) {
+                    return $response;
+                }
             }
             if ($row === null) {
                 $response->setStatusCode(404);
@@ -186,9 +194,13 @@ class SeoMetadata
         $slug = trim((string) $request->query('slug', ''));
         $row = null;
         if ($slug !== '') {
-            $stmt = $pdo->prepare('SELECT * FROM insights WHERE slug = ? LIMIT 1');
-            $stmt->execute([$slug]);
-            $row = $stmt->fetch() ?: null;
+            try {
+                $stmt = $pdo->prepare('SELECT * FROM insights WHERE slug = ? LIMIT 1');
+                $stmt->execute([$slug]);
+                $row = $stmt->fetch() ?: null;
+            } catch (\Throwable $e) {
+                return $response;
+            }
         }
         if ($row === null) {
             $response->setStatusCode(404);
