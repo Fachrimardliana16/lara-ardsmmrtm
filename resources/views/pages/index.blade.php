@@ -276,7 +276,7 @@
 
                         <p class="hero__lede" data-hero-lede>
                             Connecting qualified seafarers with trusted maritime employers.
-                            Full company details are being finalised and will be published here shortly.
+                            Ardson Maritime is an Indonesian maritime manning agency based in Purbalingga, Central Java.
                             Register your profile and our crewing team will contact you when matching vacancies open.
                         </p>
 
@@ -301,6 +301,9 @@
                         <div class="hero__dots" data-hero-dots role="tablist" aria-label="Hero slides"></div>
                         <button type="button" class="hero-arrow hero-arrow--next" data-hero-next aria-label="Next slide">
                             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></svg>
+                        </button>
+                        <button type="button" class="hero-arrow hero-arrow--pause" data-hero-pause aria-pressed="false" aria-label="Pause slideshow">
+                            <span data-hero-pause-label>Pause</span>
                         </button>
                     </div>
                 </div>
@@ -588,25 +591,25 @@
                 <div class="about-grid">
                     <div class="about-grid__info">
                         <p data-about-lede>
-                            Company details are being finalised and will be published here shortly.
+                            Ardson Maritime is an Indonesian maritime manning agency based in Purbalingga, Central Java.
                             Registration and crew requests are already open — our team replies during working hours.
                         </p>
                         <ul class="about-facts">
                             <li>
                                 <span class="about-facts__key">Head office</span>
-                                <span class="about-facts__val" data-site-address>To be confirmed</span>
+                                <span class="about-facts__val" data-site-address>Purbalingga, Central Java, Indonesia</span>
                             </li>
                             <li>
                                 <span class="about-facts__key">Working hours</span>
-                                <span class="about-facts__val" data-site-hours>To be confirmed</span>
+                                <span class="about-facts__val" data-site-hours>Mon–Fri 08:00–17:00 WIB · Sat 08:00–13:00 WIB</span>
                             </li>
                             <li>
                                 <span class="about-facts__key">Email</span>
-                                <span class="about-facts__val"><a href="#" data-site-email-link><span data-site-email>To be confirmed</span></a></span>
+                                <span class="about-facts__val"><a href="mailto:ardsonmaritime@outlook.com" data-site-email-link><span data-site-email>ardsonmaritime@outlook.com</span></a></span>
                             </li>
                             <li>
                                 <span class="about-facts__key">Phone / WhatsApp</span>
-                                <span class="about-facts__val"><a href="tel:+6281234567890" data-site-phone>To be confirmed</a></span>
+                                <span class="about-facts__val"><a href="tel:+6285211254485" data-site-phone>(+62) 852-1125-4485</a></span>
                             </li>
                         </ul>
                         <div class="about-grid__map" role="presentation">
@@ -765,6 +768,7 @@
             </div>
 
             <form id="seafarer-form" class="modal__form" novalidate>
+                <input type="hidden" name="job_id" id="apply-job-id" value="">
                 <div class="form-grid form-grid--2">
                     <div class="field">
                         <label for="seafarer-name">Full name <span class="req">*</span></label>
@@ -779,7 +783,7 @@
                 <div class="form-grid form-grid--2">
                     <div class="field">
                         <label for="seafarer-phone">Phone / WhatsApp <span class="req">*</span></label>
-                        <input id="seafarer-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+62 812-3456-7890">
+                        <input id="seafarer-phone" name="phone" type="tel" required autocomplete="tel" placeholder="(+62) 852-1125-4485">
                     </div>
                     <div class="field">
                         <label for="seafarer-rank">Applied rank <span class="req">*</span></label>
@@ -869,7 +873,7 @@
                 </div>
 
                 <label class="consent">
-                    <input type="checkbox" required id="consent-check">
+                    <input type="checkbox" required id="consent-check" name="consent" value="yes">
                     <span>I have read the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and consent to Ardson Maritime processing my personal data for crew placement purposes, in line with Indonesia's Personal Data Protection Law (UU PDP).</span>
                 </label>
 
@@ -967,7 +971,6 @@
             gtag('config', window.ARDSON_CONFIG.ga4Id);
         }
     </script>
-    <script src="js/catalog.js" defer></script>
     <script src="js/sanitize.js" defer></script>
     <script src="js/fallback.js" defer></script>
     <script src="js/site.js" defer></script>

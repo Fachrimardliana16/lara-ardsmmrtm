@@ -20,7 +20,7 @@ final class Backups
             'crewRequests' => Store::listCrewRequests(),
             'contacts' => Store::listContacts(),
             'subscribers' => Store::listSubscribers(),
-            'adminUsers' => Store::listUsers(),
+            'adminUsers' => Store::listUsersForBackup(),
             'roles' => Store::listRoles(),
             'insights' => Store::listInsights(),
         ];
@@ -57,6 +57,7 @@ final class Backups
     {
         $snapshot = self::snapshot();
         $json = self::encode($snapshot);
+        $stored = Cipher::encryptBackup($json);
         $filename = 'ardson-backup-' . gmdate('Y-m-d\TH-i-s') . '.json';
         $counts = self::counts($snapshot);
 
@@ -64,7 +65,7 @@ final class Backups
             'id' => 'bak-' . str_pad((string) Db::nextCounter('backupSeq'), 3, '0', STR_PAD_LEFT),
             'sort_order' => self::nextSort(),
             'filename' => $filename,
-            'payload' => $json,
+            'payload' => $stored,
             'created_at' => Clock::isoNow(),
             'created_by' => $actor,
             'size_kb' => max(1, (int) round(strlen($json) / 1024)),
@@ -84,7 +85,12 @@ final class Backups
         if ($row === null) {
             return null;
         }
-        $decoded = json_decode((string) $row['payload'], true);
+        try {
+            $plain = Cipher::decryptBackup((string) $row['payload']);
+        } catch (\RuntimeException $e) {
+            return null;
+        }
+        $decoded = json_decode($plain, true);
         return is_array($decoded) ? $decoded : null;
     }
 
@@ -102,6 +108,14 @@ final class Backups
             return null;
         }
 
+        $users = (array) ($snapshot['adminUsers'] ?? []);
+        if (!self::hasUsableActiveSuperAdmin($users)) {
+            throw new \RuntimeException('A backup must contain at least one active super admin with a usable password.');
+        }
+
+        // Always keep a recoverable copy of the current state before replacing it.
+        self::create($actor . ' (pre-restore)');
+
         Db::transaction(static function () use ($snapshot): void {
             if (is_array($snapshot['settings'] ?? null)) {
                 Settings::save($snapshot['settings']);
@@ -116,7 +130,13 @@ final class Backups
             self::replaceInsights((array) ($snapshot['insights'] ?? []));
         });
 
-        Logger::record('warning', 'Restored backup', (string) $meta['filename'], '', $actor);
+        // A restore may roll credentials back; no pre-restore session or
+        // one-time token may survive.
+        Db::delete('admin_sessions', '1 = 1');
+        Db::delete('admin_password_resets', '1 = 1');
+        Db::delete('notification_seen', '1 = 1');
+
+        Logger::record('warning', 'Restored backup', (string) $meta['filename'], 'all sessions revoked', $actor);
         return $meta;
     }
 
@@ -183,6 +203,7 @@ final class Backups
     {
         $snapshot = self::snapshot();
         $json = self::encode($snapshot);
+        $stored = Cipher::encryptBackup($json);
         $counts = self::counts($snapshot);
         $sizeKb = max(1, (int) round(strlen($json) / 1024));
 
@@ -205,7 +226,7 @@ final class Backups
 
         foreach ($rows as $row) {
             Db::insert('backups', array_merge($row, [
-                'payload' => $json,
+                'payload' => $stored,
                 'created_by' => $actor,
                 'status' => 'ready',
                 'counts' => json_encode($counts, JSON_UNESCAPED_UNICODE),
@@ -260,6 +281,9 @@ final class Backups
                 'vessel_experience' => (string) ($record['vessel_experience'] ?? 'Other'),
                 'certifications' => self::encode((array) ($record['certifications'] ?? [])),
                 'cv_file' => $record['cv_file'] ?? null,
+                'applied_job_id' => $record['applied_job_id'] ?? null,
+                'consent_at' => $record['consent_at'] ?? null,
+                'consent_version' => $record['consent_version'] ?? null,
                 'status' => (string) ($record['status'] ?? 'new'),
                 'notes' => $record['notes'] ?? null,
                 'screened_by' => $record['screened_by'] ?? null,
@@ -328,19 +352,94 @@ final class Backups
 
     private static function replaceUsers(array $rows): void
     {
+        // Old backups have no password_hash. Preserve the current hash for
+        // the same id or email so a restore does not lock everyone out.
+        $existing = [];
+        foreach (Db::all('SELECT `id`, `email`, `password_hash` FROM `admin_users`') as $row) {
+            $existing['id:' . (string) $row['id']] = $row['password_hash'] ?? null;
+            $existing['email:' . strtolower((string) $row['email'])] = $row['password_hash'] ?? null;
+        }
+
         Db::delete('admin_users', '1 = 1');
         foreach ($rows as $index => $record) {
+            $id = (string) ($record['id'] ?? '');
+            $email = strtolower((string) ($record['email'] ?? ''));
+            $passwordHash = $record['password_hash'] ?? null;
+            if ($passwordHash === null || trim((string) $passwordHash) === '') {
+                $passwordHash = $existing['id:' . $id] ?? $existing['email:' . $email] ?? null;
+            }
+
             Db::insert('admin_users', [
-                'id' => (string) ($record['id'] ?? ''),
+                'id' => $id,
                 'sort_order' => $index + 1,
                 'name' => (string) ($record['name'] ?? ''),
-                'email' => strtolower((string) ($record['email'] ?? '')),
+                'email' => $email,
                 'role' => (string) ($record['role'] ?? 'viewer'),
                 'status' => (string) ($record['status'] ?? 'invited'),
+                'password_hash' => $passwordHash !== null && trim((string) $passwordHash) !== ''
+                    ? (string) $passwordHash
+                    : null,
                 'created_at' => (string) ($record['created_at'] ?? Clock::isoNow()),
                 'last_login' => $record['last_login'] ?? null,
             ]);
         }
+
+        // Keep sessions pointing at a real user and refresh their email label.
+        Db::delete(
+            'admin_sessions',
+            '`user_id` IS NOT NULL AND `user_id` NOT IN (SELECT `id` FROM `admin_users`)'
+        );
+        Db::run(
+            'UPDATE `admin_sessions` SET `user` = ('
+            . ' SELECT `email` FROM `admin_users` WHERE `admin_users`.`id` = `admin_sessions`.`user_id`'
+            . ') WHERE `user_id` IS NOT NULL'
+        );
+        Db::run(
+            'UPDATE `admin_sessions` SET `user_id` = ('
+            . ' SELECT `id` FROM `admin_users`'
+            . ' WHERE LOWER(`admin_users`.`email`) = LOWER(`admin_sessions`.`user`) LIMIT 1'
+            . ') WHERE `user_id` IS NULL'
+        );
+    }
+
+    private static function hasUsableActiveSuperAdmin(array $rows): bool
+    {
+        $existing = [];
+        foreach (Db::all('SELECT `id`, `email`, `password_hash` FROM `admin_users`') as $row) {
+            $hash = trim((string) ($row['password_hash'] ?? ''));
+            if ($hash === '') {
+                continue;
+            }
+            $existing['id:' . (string) $row['id']] = true;
+            $existing['email:' . strtolower((string) $row['email'])] = true;
+        }
+
+        $configuredEmail = strtolower((string) (App::cfg('admin.user', '') ?: ''));
+        $configuredHash = trim((string) App::cfg('admin.password', ''));
+
+        foreach ($rows as $record) {
+            if (
+                (string) ($record['role'] ?? '') !== 'super_admin'
+                || (string) ($record['status'] ?? '') !== 'active'
+            ) {
+                continue;
+            }
+
+            $hash = trim((string) ($record['password_hash'] ?? ''));
+            if ($hash !== '') {
+                return true;
+            }
+
+            $id = (string) ($record['id'] ?? '');
+            $email = strtolower((string) ($record['email'] ?? ''));
+            if (($id !== '' && isset($existing['id:' . $id]))
+                || ($email !== '' && isset($existing['email:' . $email]))
+                || ($configuredHash !== '' && $email === $configuredEmail)
+            ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function replaceRoles(array $rows): void
@@ -361,11 +460,6 @@ final class Backups
 
     private static function replaceInsights(array $rows): void
     {
-        if ($rows === []) {
-            $seed = self::seedFile();
-            $rows = (array) ($seed['insights'] ?? []);
-        }
-
         Db::delete('insights', '1 = 1');
         foreach ($rows as $index => $record) {
             $known = ['id', 'slug', 'title', 'tag', 'date', 'read', 'image', 'lede', 'body', 'status', 'created_at'];
@@ -415,11 +509,4 @@ final class Backups
         return is_string($json) ? $json : '{}';
     }
 
-    /** @return array<string,mixed> */
-    private static function seedFile(): array
-    {
-        $raw = @file_get_contents(API_ROOT . '/data/seed.json');
-        $decoded = is_string($raw) ? json_decode($raw, true) : null;
-        return is_array($decoded) ? $decoded : [];
-    }
 }

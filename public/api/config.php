@@ -2,16 +2,29 @@
 /**
  * Ardson Maritime API configuration.
  *
- * This file is git-ignored and denied by api/.htaccess. Never commit it.
- * Default database is SQLite in api/storage/ardson.sqlite. No MySQL
- * database or credentials are required.
+ * Secrets are loaded from storage/api/secrets.php (outside public/) and may
+ * be overridden by environment variables. This file contains no secrets and
+ * may be committed; storage/api/ is ignored and must stay private.
+ * Default database is SQLite in storage/api/ardson.sqlite.
  */
+
+$root = dirname(__DIR__, 2);
+$secretsFile = $root . '/storage/api/secrets.php';
+$secrets = is_file($secretsFile) ? (require $secretsFile) : [];
+$secret = static function (string $envKey, string $secretKey, string $fallback = '') use ($secrets): string {
+    $value = $_ENV[$envKey] ?? $_SERVER[$envKey] ?? getenv($envKey);
+    if (is_string($value) && $value !== '') {
+        return $value;
+    }
+    $stored = $secrets[$secretKey] ?? null;
+    return is_string($stored) && $stored !== '' ? $stored : $fallback;
+};
 
 return [
     'app' => [
         'env' => 'production',
         'debug' => false,
-        'base_url' => '',
+        'base_url' => $secret('ARDSON_BASE_URL', 'base_url', ''),
         'cors_origins' => [
             'https://ardsonmaritime.com',
             'https://www.ardsonmaritime.com',
@@ -20,10 +33,9 @@ return [
     ],
 
     'db' => [
-        // SQLite: no MySQL database, user, or password needed.
-        // Backup api/storage/ardson.sqlite (plus -wal/-shm when present).
+        // Private SQLite database outside the public document root.
         'driver' => 'sqlite',
-        'path' => __DIR__ . '/storage/ardson.sqlite',
+        'path' => $root . '/storage/api/ardson.sqlite',
 
         // Optional MySQL fallback: change driver to 'mysql' and fill these.
         // 'host' => 'localhost',
@@ -36,27 +48,32 @@ return [
 
     'admin' => [
         'user' => 'admin@ardsonmaritime.com',
-        // Password hash, bukan plaintext. Plaintext: lihat pesan chat.
-        'password' => '$2y$12$KdF7E06ibbaNq5T.NjpeV.UD0ccBOH7unL5melHvBPXdDonUzKG/C',
+        // Hash only; never put a plaintext password in this file.
+        'password' => $secret('ARDSON_ADMIN_PASSWORD_HASH', 'admin_password_hash', ''),
         'tokens' => [],
         'session_ttl' => 43200,
     ],
 
     'uploads' => [
-        'dir' => __DIR__ . '/storage/uploads',
+        'dir' => $root . '/storage/api/uploads',
         'max_bytes' => 5 * 1024 * 1024,
         'allowed_ext' => ['pdf', 'doc', 'docx'],
         'max_media_bytes' => 50 * 1024 * 1024,
     ],
 
     'security' => [
-        // AES-256-GCM key untuk CV. Jangan diganti setelah ada upload CV.
-        'cv_key' => '371fd4129ab2270b0eb5a727b31bff4139be0f31434626f7730d78cf5496884b',
-        'virus_scan_strict' => false,
+        // AES-256-GCM key for CVs. Rotate before the first CV upload; existing
+        // encrypted CVs must be re-encrypted when this key changes.
+        'cv_key' => $secret('ARDSON_CV_KEY', 'cv_key', ''),
+        'backup_key' => $secret('ARDSON_BACKUP_KEY', 'backup_key', ''),
+        'virus_scan_strict' => true,
     ],
 
     'clamav' => [
-        'host' => '',
+        'host' => (static function (): string {
+            $host = $_ENV['ARDSON_CLAMAV_HOST'] ?? $_SERVER['ARDSON_CLAMAV_HOST'] ?? getenv('ARDSON_CLAMAV_HOST');
+            return is_string($host) ? $host : '';
+        })(),
         'port' => 3310,
     ],
 
@@ -83,6 +100,8 @@ return [
 
     'paths' => [
         'web_root' => dirname(__DIR__),
-        'storage' => __DIR__ . '/storage',
+        // All private state lives outside public/.
+        'storage' => $root . '/storage/api',
+        'data' => $root . '/storage/api/data',
     ],
 ];

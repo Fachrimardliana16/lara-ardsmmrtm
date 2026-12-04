@@ -24,7 +24,9 @@ final class Media
     {
         $original = (string) ($file['name'] ?? '');
         $ext = strtolower((string) pathinfo($original, PATHINFO_EXTENSION));
-        $dir = Storage::heroDir();
+        // Stage the raw upload in private storage; only processed derivatives
+        // are written to the public hero directory.
+        $dir = Storage::tmpDir();
         $rawName = 'src-' . (string) round(microtime(true) * 1000) . '-' . Storage::randomBase36(10) . '.' . $ext;
         $rawPath = $dir . '/' . $rawName;
 
@@ -136,7 +138,7 @@ final class Media
 
         $webm = $dir . '/' . $base . '.webm';
         $mp4 = $dir . '/' . $base . '.mp4';
-        $rawPoster = $dir . '/' . $base . '-raw.png';
+        $rawPoster = Storage::tmpDir() . '/' . $base . '-raw.png';
         $poster = $dir . '/' . $base . '-poster.webp';
 
         $filter = 'scale=1920:-2:force_original_aspect_ratio=decrease,fps=24';

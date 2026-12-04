@@ -53,7 +53,7 @@
       "url": "https://www.ardsonmaritime.com",
       "description": "Indonesian maritime manning agency connecting STCW-verified seafarers with international shipowners. Free registration under MLC 2006.",
       "email": "ardsonmaritime@outlook.com",
-      "telephone": "+628****4485",
+      "telephone": "+6285211254485",
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "Purbalingga",
@@ -508,6 +508,7 @@
         </div>
 
         <form id="seafarer-form" class="modal__form" novalidate>
+                <input type="hidden" name="job_id" id="apply-job-id" value="">
             <div class="form-grid form-grid--2">
                 <div class="field">
                     <label for="seafarer-name">Full name <span class="req">*</span></label>
@@ -522,7 +523,7 @@
             <div class="form-grid form-grid--2">
                 <div class="field">
                     <label for="seafarer-phone">Phone / WhatsApp <span class="req">*</span></label>
-                    <input id="seafarer-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+62 812-3456-7890">
+                    <input id="seafarer-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+62 8xx xxxx xxxx">
                 </div>
                 <div class="field">
                     <label for="seafarer-rank">Applied rank <span class="req">*</span></label>
@@ -609,8 +610,8 @@
             </div>
 
             <label class="consent">
-                <input type="checkbox" required id="consent-check">
-                <span>I consent to Ardson Maritime processing my personal data for crew placement purposes, in line with Indonesia's Personal Data Protection Law.</span>
+                <input type="checkbox" required id="consent-check" name="consent" value="yes">
+                <span>I have read the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and consent to Ardson Maritime processing my personal data for crew placement purposes, in line with Indonesia's Personal Data Protection Law.</span>
             </label>
 
             <button type="submit" class="btn btn--primary btn--block">Submit registration</button>
@@ -691,7 +692,6 @@
 </div>
 
     <script>window.ARDSON_CONFIG = { apiBase: '/api/v1' };</script>
-    <script src="js/catalog.js" defer></script>
     <script src="js/sanitize.js" defer></script>
     <script src="js/fallback.js" defer></script>
     <script src="js/site.js" defer></script>

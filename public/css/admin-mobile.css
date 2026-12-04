@@ -449,3 +449,33 @@
         color: #62798c;
     }
 }
+
+/* Touch targets and readable form text on phones. */
+@media (max-width: 960px) {
+    .admin-utilitybar__btn,
+    .admin-user-menu__item,
+    .admin-notif__item,
+    .settings-tab,
+    .log-tab,
+    .modal__close,
+    .perm-option,
+    .toast-item__close {
+        min-height: 44px;
+    }
+    .settings-tabs,
+    .log-tabs {
+        flex-wrap: wrap;
+        overflow-x: auto;
+    }
+    .modal__panel {
+        padding: 1.25rem;
+    }
+}
+
+@media (max-width: 780px) {
+    .admin-main input,
+    .admin-main select,
+    .admin-main textarea {
+        font-size: 16px;
+    }
+}

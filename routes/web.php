@@ -54,3 +54,4 @@ Route::view('/admin', 'admin.index');
 Route::view('/admin/index.html', 'admin.index');
 Route::view('/admin/login', 'admin.login');
 Route::view('/admin/login.html', 'admin.login');
+Route::view('/admin/reset', 'admin.reset');

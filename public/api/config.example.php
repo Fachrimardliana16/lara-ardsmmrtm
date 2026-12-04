@@ -1,45 +1,62 @@
 <?php
 /**
- * Ardson Maritime — konfigurasi API (Tahap 1)
+ * Ardson Maritime API configuration example.
  *
- * SALIN file ini menjadi config.php lalu isi kredensialnya.
- * config.php TIDAK boleh di-commit (sudah masuk .gitignore).
+ * Copy to config.php only if you need to override storage/api/secrets.php.
+ * Never put plaintext passwords or encryption keys in this file.
+ * Private state must live outside public/.
  */
 
+$root = dirname(__DIR__, 2);
+
 return [
+    'app' => [
+        'env' => 'production',
+        'debug' => false,
+        'base_url' => '',
+        'cors_origins' => [
+            'https://ardsonmaritime.com',
+            'https://www.ardsonmaritime.com',
+        ],
+        'trust_proxy' => false,
+    ],
+
     'db' => [
-        'host'    => getenv('ARDSON_DB_HOST') ?: 'localhost',
-        'port'    => getenv('ARDSON_DB_PORT') ?: '3306',
-        'name'    => getenv('ARDSON_DB_NAME') ?: 'ardson_beta_db',
-        'user'    => getenv('ARDSON_DB_USER') ?: 'ardson_beta',
-        'pass'    => getenv('ARDSON_DB_PASS') ?: '',
-        'charset' => 'utf8mb4',
+        // SQLite is the supported default. The canonical MySQL schema is in
+        // database/ardson-api/schema.sql.
+        'driver' => 'sqlite',
+        'path' => $root . '/storage/api/ardson.sqlite',
     ],
 
-    // Domain yang diizinkan memanggil API (CORS).
-    'allowed_origins' => [
-        'https://beta.ardsonmaritime.com',
-        'https://www.ardsonmaritime.com',
-        'https://ardsonmaritime.com',
-        'http://localhost:8300',
-        'http://127.0.0.1:8300',
+    'admin' => [
+        'user' => 'admin@ardsonmaritime.com',
+        // Keep this empty and put the hash in storage/api/secrets.php.
+        'password' => '',
+        'tokens' => [],
+        'session_ttl' => 43200,
     ],
 
-    // Folder penyimpanan CV. Harus bisa ditulis oleh PHP.
-    'upload_dir' => __DIR__ . '/../uploads/cv',
-
-    // Batas ukuran CV (byte). Frontend membatasi 5 MB.
-    'max_upload_bytes' => 5 * 1024 * 1024,
-
-    // Ekstensi CV yang diterima.
-    'allowed_ext' => ['pdf', 'doc', 'docx'],
-
-    // Rate limit form publik: maksimal N permintaan per IP per jendela.
-    'rate_limit' => [
-        'max'    => 20,
-        'window' => 600, // detik (10 menit)
+    'uploads' => [
+        'dir' => $root . '/storage/api/uploads',
+        'max_bytes' => 5 * 1024 * 1024,
+        'allowed_ext' => ['pdf', 'doc', 'docx'],
+        'max_media_bytes' => 50 * 1024 * 1024,
     ],
 
-    // Tampilkan detail error? WAJIB false di produksi.
-    'debug' => false,
+    'security' => [
+        'cv_key' => '',
+        'backup_key' => '',
+        'virus_scan_strict' => true,
+    ],
+
+    'clamav' => [
+        'host' => '',
+        'port' => 3310,
+    ],
+
+    'paths' => [
+        'web_root' => dirname(__DIR__),
+        'storage' => $root . '/storage/api',
+        'data' => $root . '/storage/api/data',
+    ],
 ];

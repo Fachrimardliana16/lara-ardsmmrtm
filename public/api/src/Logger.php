@@ -20,6 +20,12 @@ final class Logger
     ): void {
         $level = in_array($level, ['info', 'warning', 'error'], true) ? $level : 'info';
         $actor = $actor !== null && $actor !== '' ? $actor : (Auth::user() ?? 'system');
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        $agent = substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 200);
+        $context = trim(($ip !== '' ? 'ip=' . $ip : '') . ($agent !== '' ? ' | ua=' . $agent : ''));
+        if ($context !== '') {
+            $detail = trim($detail . ($detail !== '' ? ' | ' : '') . $context);
+        }
 
         try {
             $id = self::nextLogId();
@@ -53,18 +59,63 @@ final class Logger
         }
     }
 
+    /**
+     * Records a before/after change with credentials redacted.
+     *
+     * @param mixed $before
+     * @param mixed $after
+     */
+    public static function change(string $action, string $target, $before, $after, string $level = 'info'): void
+    {
+        $detail = json_encode(
+            ['before' => self::redact($before), 'after' => self::redact($after)],
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
+        );
+        $detail = is_string($detail) ? $detail : '';
+        self::record($level, $action, $target, mb_substr($detail, 0, 4000));
+    }
+
+    /** @param mixed $value @return mixed */
+    private static function redact($value)
+    {
+        if (!is_array($value)) {
+            return $value;
+        }
+        $clean = [];
+        foreach ($value as $key => $item) {
+            if (preg_match('/password|token|secret|cv_key|backup_key/i', (string) $key)) {
+                $clean[$key] = '[redacted]';
+            } else {
+                $clean[$key] = self::redact($item);
+            }
+        }
+        return $clean;
+    }
+
+    public static function clearFile(): void
+    {
+        $file = Storage::storageDir() . '/logs/app.log';
+        if (is_file($file)) {
+            @file_put_contents($file, '', LOCK_EX);
+            @chmod($file, 0600);
+        }
+    }
+
     public static function file(string $line): void
     {
         try {
             $dir = Storage::storageDir() . '/logs';
             if (!is_dir($dir)) {
-                @mkdir($dir, 0775, true);
+                @mkdir($dir, 0700, true);
             }
+            @chmod($dir, 0700);
+            $file = $dir . '/app.log';
             @file_put_contents(
-                $dir . '/app.log',
+                $file,
                 '[' . self::isoNow() . '] ' . $line . PHP_EOL,
                 FILE_APPEND | LOCK_EX
             );
+            @chmod($file, 0600);
         } catch (\Throwable $ignored) {
         }
     }

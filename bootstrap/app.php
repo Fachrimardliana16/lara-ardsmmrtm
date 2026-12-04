@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Middleware\AnnotateMissingDynamicContent;
+use App\Http\Middleware\RedirectTrailingSlash;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/v1/*',
             'v1/*',
         ]);
+        $middleware->prepend(RedirectTrailingSlash::class);
+        $middleware->append(SecurityHeaders::class);
         $middleware->append(AnnotateMissingDynamicContent::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

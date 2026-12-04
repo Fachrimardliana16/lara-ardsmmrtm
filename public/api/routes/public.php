@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use Ardson\Clock;
+use Ardson\Db;
 use Ardson\FileSignature;
+use Ardson\FormRules;
 use Ardson\Notifier;
 use Ardson\Response;
 use Ardson\Storage;
@@ -16,8 +18,14 @@ return static function ($router): void {
     $publicLimit = ['max' => 20, 'window' => 600, 'bucket' => 'public-forms'];
 
     $router->get('/v1/health', static function (): void {
+        try {
+            Db::value('SELECT 1');
+        } catch (\Throwable $e) {
+            Response::fail('Database unavailable.', 503);
+        }
         Response::ok([
             'service' => 'ardson-maritime-api',
+            'database' => 'ok',
             'time' => Clock::isoNow(),
         ]);
     });
@@ -32,6 +40,10 @@ return static function ($router): void {
             $category = '';
         }
         $jobs = Store::listJobs($category !== '' ? $category : null);
+        $jobs = array_values(array_filter(
+            $jobs,
+            static fn(array $job): bool => (string) ($job['status'] ?? 'open') === 'open'
+        ));
         Response::ok(['count' => count($jobs), 'data' => $jobs]);
     });
 
@@ -112,37 +124,15 @@ return static function ($router): void {
             }
         }
 
-        $rules = [
-            'name' => ['label' => 'Full name', 'required' => true, 'minLength' => 3, 'maxLength' => 120],
-            'email' => ['label' => 'Email', 'required' => true, 'type' => 'email', 'maxLength' => 160],
-            'phone' => [
-                'label' => 'Phone / WhatsApp',
-                'required' => true,
-                'minLength' => 7,
-                'maxLength' => 24,
-                'pattern' => '/^[+()\d\s-]+$/',
-                'patternMessage' => 'Phone number may only contain digits, spaces, +, -, and parentheses.',
-            ],
-            'applied_rank' => [
-                'label' => 'Applied rank',
-                'required' => true,
-                'enum' => [
-                    'Master / Captain',
-                    'Chief Officer / 2nd Mate',
-                    'Chief Engineer',
-                    '2nd Engineer / 3rd Engineer',
-                    'Able Seaman (AB) / Bosun',
-                    'Oiler / Fitter',
-                    'Chief Cook / Steward',
-                ],
-            ],
-            'vessel_experience' => ['label' => 'Vessel experience', 'maxLength' => 60],
-            'certifications' => ['label' => 'Certifications', 'type' => 'array'],
-        ];
+        $rules = FormRules::seafarerRegistration();
 
         $errors = Validator::validate($rules, $body);
         if ($errors !== []) {
             Response::fail($errors[0], 422, ['errors' => $errors]);
+        }
+        $consent = strtolower(trim((string) ($body['consent'] ?? '')));
+        if (!in_array($consent, ['yes', 'on', '1'], true)) {
+            Response::fail('Consent to personal data processing is required.', 422);
         }
 
         $certs = [];
@@ -179,6 +169,11 @@ return static function ($router): void {
             }
         }
 
+        $jobId = trim((string) ($body['job_id'] ?? ''));
+        if ($jobId !== '' && Store::getJob($jobId) === null) {
+            $jobId = '';
+        }
+
         $record = Store::createSeafarer([
             'name' => (string) ($body['name'] ?? ''),
             'email' => (string) ($body['email'] ?? ''),
@@ -187,6 +182,9 @@ return static function ($router): void {
             'vessel_experience' => (string) ($body['vessel_experience'] ?? ''),
             'certifications' => $certs,
             'cv_file' => $savedName,
+            'applied_job_id' => $jobId,
+            'consent_at' => \Ardson\Clock::isoNow(),
+            'consent_version' => '2026-12-04',
         ]);
         $keep = true;
 
@@ -208,19 +206,7 @@ return static function ($router): void {
     /* Principal crew requests                                          */
     /* ---------------------------------------------------------------- */
 
-    $principalRules = [
-        'company_name' => ['label' => 'Company name', 'required' => true, 'minLength' => 2, 'maxLength' => 160],
-        'email' => ['label' => 'Contact email', 'required' => true, 'type' => 'email', 'maxLength' => 160],
-        'vessel_type' => [
-            'label' => 'Vessel type',
-            'required' => true,
-            'enum' => ['Container', 'Tanker', 'Bulk', 'Offshore', 'Cruise'],
-        ],
-        'joining_date' => ['label' => 'Joining date', 'required' => true, 'type' => 'date'],
-        'required_ranks' => ['label' => 'Required ranks', 'required' => true, 'minLength' => 5, 'maxLength' => 2000],
-        'contract_duration' => ['label' => 'Contract duration', 'maxLength' => 60],
-        'flag_state' => ['label' => 'Flag state', 'maxLength' => 80],
-    ];
+    $principalRules = FormRules::crewRequest();
 
     $router->post('/v1/principals/crew-request', static function ($params, $request) use ($principalRules): void {
         $body = $request->body();

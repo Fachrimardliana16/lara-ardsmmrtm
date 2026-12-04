@@ -7,16 +7,10 @@
     'use strict';
 
     const API_BASE = (window.ARDSON_CONFIG && window.ARDSON_CONFIG.apiBase) || '/api/v1';
+    const AUDIT = window.ARDSON_AUDIT_EMPTY === true;
+    const AUDIT_TEXT = AUDIT ? 'No data yet' : 'Not available';
 
-    /* Canonical job seeds (mirror of server/src/data/store.js SEED_JOBS). */
-    const SEED_JOBS = [
-        { id: 'AM-JOB-1001', title: 'Master / Captain', category: 'deck', vessel_type: 'Container Vessel', vessel_name: 'Pacific Line', principal: 'Pacific Shipping Ltd.', flag_state: 'Singapore', salary_min: 8200, salary_max: 9000, salary_currency: 'USD', contract_duration: '4 months', joining_date: '2026-12-05', status: 'open' },
-        { id: 'AM-JOB-1002', title: 'Chief Engineer', category: 'engine', vessel_type: 'Oil / Product Tanker', vessel_name: 'Horizon', principal: 'Horizon Tankers S.A.', flag_state: 'Greece', salary_min: 9500, salary_max: 10200, salary_currency: 'USD', contract_duration: '3 months', joining_date: '2026-12-12', status: 'open' },
-        { id: 'AM-JOB-1003', title: 'Able Seaman (AB)', category: 'deck', vessel_type: 'Bulk Carrier', vessel_name: 'Global Fleet', principal: 'Global Maritime Fleet', flag_state: 'Japan', salary_min: 1800, salary_max: 2100, salary_currency: 'USD', contract_duration: '6 months', joining_date: '2026-11-28', status: 'open' },
-        { id: 'AM-JOB-1004', title: 'Fourth Officer', category: 'deck', vessel_type: 'Passenger / Cruise Ship', vessel_name: 'Royal Ocean', principal: 'Royal Ocean Cruises', flag_state: 'USA', salary_min: 3400, salary_max: 3800, salary_currency: 'USD', contract_duration: '5 months', joining_date: '2026-12-20', status: 'open' },
-        { id: 'AM-JOB-1005', title: 'Second Engineer', category: 'engine', vessel_type: 'Offshore Vessel', vessel_name: 'Trident', principal: 'Trident Offshore Services', flag_state: 'UAE', salary_min: 4500, salary_max: 5200, salary_currency: 'USD', contract_duration: '4 months', joining_date: '2026-12-01', status: 'open' },
-        { id: 'AM-JOB-1006', title: 'Second Officer', category: 'deck', vessel_type: 'LNG / LPG Carrier', vessel_name: 'Trans-Global', principal: 'Trans-Global Shipping', flag_state: 'United Kingdom', salary_min: 5000, salary_max: 5800, salary_currency: 'USD', contract_duration: '4 months', joining_date: '2026-12-08', status: 'open' }
-    ];
+
 
     const $ = (s, p = document) => p.querySelector(s);
     const $$ = (s, p = document) => Array.from(p.querySelectorAll(s));
@@ -287,7 +281,7 @@
                         <h2>Apply for this role</h2>
                         <p>Register your profile and upload your CV. Our crewing team will contact you within two working days.</p>
                         <button type="button" class="btn btn--primary btn--block" data-open-modal="seafarer-modal"
-                            data-apply-title="${escapeHtml(job.title)}" data-apply-rank="${escapeHtml(job.title)}">
+                            data-apply-id="${escapeHtml(job.id || '')}" data-apply-title="${escapeHtml(job.title)}" data-apply-rank="${escapeHtml(job.title)}">
                             Apply now
                         </button>
                         <p class="note">Free application under MLC 2006. No agency fee to seafarers.</p>` : `
@@ -325,6 +319,9 @@
             btn.addEventListener('click', () => {
                 const rank = btn.getAttribute('data-apply-rank') || '';
                 const title = btn.getAttribute('data-apply-title') || '';
+                const jobId = btn.getAttribute('data-apply-id') || '';
+                const jobInput = $('#apply-job-id');
+                if (jobInput) jobInput.value = jobId;
                 const select = $('#seafarer-rank');
                 if (select && rank) {
                     const matched = Array.from(select.options).find((o) =>
@@ -499,7 +496,7 @@
             root.innerHTML = `
                 <div class="article-meta">
                     <span class="tag">${escapeHtml(article.tag)}</span>
-                    <span>${escapeHtml(article.date)} · ${escapeHtml(article.read)}</span>
+                    <span>${escapeHtml(formatDate(article.date))} · ${escapeHtml(article.read)}</span>
                 </div>
                 ${article.image ? `<div class="article-media"><img src="${escapeHtml(article.image)}" alt="" loading="eager"></div>` : ''}
                 <div class="prose">${sanitizeHtml(article.body)}</div>
@@ -662,6 +659,11 @@
         const grid = $('[data-insights-grid]');
         if (!grid) return;
 
+        if (AUDIT) {
+            grid.innerHTML = '<p class="muted" style="grid-column:1/-1">' + AUDIT_TEXT + '</p>';
+            return;
+        }
+
         const formatDate = (iso) => {
             const d = new Date(String(iso).length === 10 ? iso + 'T00:00:00' : iso);
             if (Number.isNaN(d.getTime())) return iso || '';
@@ -679,7 +681,7 @@
                 const list = limit > 0 ? payload.data.slice(0, limit) : payload.data;
 
                 if (!list.length) {
-                    grid.innerHTML = '<p class="muted" style="grid-column:1/-1">No articles published yet. Check back soon.</p>';
+                    grid.innerHTML = '<p class="muted" style="grid-column:1/-1">' + AUDIT_TEXT + '</p>';
                     return;
                 }
 

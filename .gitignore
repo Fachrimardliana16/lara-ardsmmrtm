@@ -25,3 +25,11 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+# Private API state and secrets
+/storage/api/
+/public/api/storage/
+/public/api/data/
+/public/api/*.sql
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

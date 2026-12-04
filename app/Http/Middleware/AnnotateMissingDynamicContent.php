@@ -19,17 +19,35 @@ class AnnotateMissingDynamicContent
             return $response;
         }
 
-        $payload = $this->buildHomePayload();
-        if ($payload === null) {
-            return $response;
-        }
-
         $content = $response->getContent();
         if (!is_string($content) || $content === '') {
             return $response;
         }
 
-        $payloadJson = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        // Audit mode: semua konten dinamis dianggap kosong dan ditandai
+        // "Data belum ada" oleh site.js. Aktif lewat ?audit=empty atau
+        // ARD_AUDIT_EMPTY=true di .env (dipakai instance demo 8001).
+        $audit = $request->query('audit') === 'empty'
+            || (bool) config('app.audit_empty', false);
+
+        if ($audit) {
+            $injection = '<script>window.ARDSON_AUDIT_EMPTY = true;</script>';
+            $updated = str_ireplace('</body>', $injection . '</body>', $content, $replacements);
+            $response->setContent($replacements > 0 ? $updated : ($content . $injection));
+
+            return $response;
+        }
+
+        $payload = $this->buildHomePayload();
+        if ($payload === null) {
+            return $response;
+        }
+
+        $payloadJson = json_encode(
+            $payload,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        );
         if (!is_string($payloadJson)) {
             return $response;
         }
@@ -110,7 +128,7 @@ class AnnotateMissingDynamicContent
         const banner = document.createElement('div');
         banner.id = 'dynamic-home-banner-mounted';
         banner.className = 'dynamic-home-banner';
-        banner.textContent = 'Mode audit aktif: konten homepage masih menunggu data dari database.';
+        banner.textContent = 'Audit mode: homepage content is waiting for data from the database.';
         document.body.appendChild(banner);
     }
 })();
@@ -154,6 +172,12 @@ HTML
             ->orderBy('sort_order')
             ->get()
             ->keyBy('section_key');
+
+        // Tidak ada data section: biarkan situs menampilkan penanda
+        // "No data yet" dari JS, tanpa teks fallback.
+        if ($rows->isEmpty()) {
+            return null;
+        }
 
         $fallback = [
             'hero' => [

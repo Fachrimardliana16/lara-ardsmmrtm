@@ -1,0 +1,32 @@
+# Ardson Maritime — Nginx hardening example.
+# Keep private state outside public/ (the app already does); these denies are
+# defence in depth for deployments that expose the repository root by mistake.
+
+server {
+    listen 443 ssl http2;
+    server_name ardsonmaritime.com www.ardsonmaritime.com;
+    root /var/www/ardson/public;
+    index index.php;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
+    # Never serve private API state, SQL, logs, seeds or dotfiles.
+    location ^~ /api/storage/ { deny all; }
+    location ^~ /api/data/    { deny all; }
+    location ~* /api/.*\.(sql|sqlite|sqlite-wal|sqlite-shm|log|json|lock|md|ini|bak|old)$ { deny all; }
+    location ~ /\.(?!well-known) { deny all; }
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_pass unix:/run/php/php8.5-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_hide_header X-Powered-By;
+    }
+}
