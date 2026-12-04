@@ -7,22 +7,24 @@ namespace Ardson;
 /**
  * Filesystem layout for private data and uploads.
  *
- * Everything lives under api/storage by default, which .htaccess blocks.
- * CVs are additionally encrypted at rest (see Cipher).
+ * Private state lives under storage/api (outside public/). Only processed
+ * hero media is written to the public uploads directory.
  */
 final class Storage
 {
     public static function storageDir(): string
     {
         $dir = (string) App::cfg('paths.storage', API_ROOT . '/storage');
-        self::ensure($dir);
+        self::ensure($dir, 0700);
+        @chmod($dir, 0700);
         return rtrim($dir, '/');
     }
 
     public static function cvDir(): string
     {
         $dir = self::storageDir() . '/uploads/cv';
-        self::ensure($dir);
+        self::ensure($dir, 0700);
+        @chmod($dir, 0700);
         return $dir;
     }
 
@@ -37,14 +39,15 @@ final class Storage
     public static function tmpDir(): string
     {
         $dir = self::storageDir() . '/tmp';
-        self::ensure($dir);
+        self::ensure($dir, 0700);
+        @chmod($dir, 0700);
         return $dir;
     }
 
-    public static function ensure(string $dir): void
+    public static function ensure(string $dir, int $mode = 0775): void
     {
         if (!is_dir($dir)) {
-            @mkdir($dir, 0775, true);
+            @mkdir($dir, $mode, true);
         }
     }
 
@@ -98,7 +101,7 @@ final class Storage
         if (!$moved) {
             throw new \RuntimeException('Upload failed: could not store the file');
         }
-        @chmod($target, 0640);
+        @chmod($target, 0600);
 
         return $name;
     }

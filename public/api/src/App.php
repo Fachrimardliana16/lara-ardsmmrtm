@@ -56,6 +56,13 @@ final class App
             ]);
         }
 
+        try {
+            Schema::ensureAuth(self::$config);
+            Schema::ensureContent();
+        } catch (\Throwable $e) {
+            Logger::exception($e);
+        }
+
         $request = new Request(self::$config);
         $router = new Router(self::$config);
 
@@ -109,6 +116,9 @@ final class App
         header('Cross-Origin-Resource-Policy: same-site');
         // The API only ever returns JSON (or an authenticated file download).
         header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+            header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+        }
         header_remove('X-Powered-By');
     }
 
@@ -148,11 +158,27 @@ final class App
 
     private static function isSameOrigin(string $origin): bool
     {
-        $host = $_SERVER['HTTP_HOST'] ?? '';
+        $base = rtrim((string) self::cfg('app.base_url', ''), '/');
+        if ($base !== '') {
+            return rtrim($origin, '/') === $base;
+        }
+
+        $host = strtolower((string) parse_url($origin, PHP_URL_HOST));
         if ($host === '') {
             return false;
         }
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        return $origin === $scheme . '://' . $host;
+        $local = ['localhost', '127.0.0.1', '[::1]', '::1'];
+        if (in_array($host, $local, true)) {
+            return true;
+        }
+
+        $allowedHosts = [];
+        foreach ((array) self::cfg('app.cors_origins', []) as $allowed) {
+            $allowedHost = strtolower((string) parse_url((string) $allowed, PHP_URL_HOST));
+            if ($allowedHost !== '') {
+                $allowedHosts[] = $allowedHost;
+            }
+        }
+        return in_array($host, $allowedHosts, true);
     }
 }

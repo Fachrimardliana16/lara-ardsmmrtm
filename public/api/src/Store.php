@@ -20,6 +20,16 @@ final class Store
         return array_map([self::class, 'jobFromRow'], Db::all('SELECT * FROM `jobs` ORDER BY `sort_order` ASC'));
     }
 
+    /** Newest first — admin and dashboard only. Public ordering stays ascending. */
+    public static function listAllJobsNewest(int $limit = 0): array
+    {
+        $sql = 'SELECT * FROM `jobs` ORDER BY `posted_at` DESC, `sort_order` DESC';
+        if ($limit > 0) {
+            $sql .= ' LIMIT ' . $limit;
+        }
+        return array_map([self::class, 'jobFromRow'], Db::all($sql));
+    }
+
     /** @return list<array<string,mixed>> */
     public static function listJobs(?string $category): array
     {
@@ -55,9 +65,12 @@ final class Store
             'salary_currency' => (string) ($payload['salary_currency'] ?? 'USD'),
             'contract_duration' => (string) ($payload['contract_duration'] ?? '4 months'),
             'joining_date' => (string) (($payload['joining_date'] ?? '') ?: Clock::dateNow()),
+            'image' => (string) ($payload['image'] ?? ''),
             'status' => (string) ($payload['status'] ?? 'open'),
             'posted_at' => Clock::isoNow(),
-            'extra' => null,
+            'extra' => isset($payload['extra']) && is_array($payload['extra'])
+                ? json_encode($payload['extra'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+                : null,
         ];
         Db::insert('jobs', $row);
         return self::jobFromRow($row);
@@ -74,7 +87,7 @@ final class Store
         $known = [
             'title', 'category', 'vessel_type', 'vessel_name', 'principal', 'flag_state',
             'salary_min', 'salary_max', 'salary_currency', 'contract_duration',
-            'joining_date', 'status', 'posted_at',
+            'joining_date', 'image', 'status', 'posted_at',
         ];
         $data = [];
         foreach ($known as $column) {
@@ -84,6 +97,8 @@ final class Store
             $value = $patch[$column];
             if (in_array($column, ['salary_min', 'salary_max'], true)) {
                 $value = (int) $value;
+            } elseif ($column === 'image') {
+                $value = (string) ($value ?? '');
             } else {
                 $value = $value === null ? null : (string) $value;
             }
@@ -118,11 +133,12 @@ final class Store
             'vessel_name' => (string) $row['vessel_name'],
             'principal' => (string) $row['principal'],
             'flag_state' => (string) $row['flag_state'],
-            'salary_min' => (int) $row['salary_min'],
-            'salary_max' => (int) $row['salary_max'],
+            'salary_min' => (int) $row['salary_min'] > 0 ? (int) $row['salary_min'] : null,
+            'salary_max' => (int) $row['salary_max'] > 0 ? (int) $row['salary_max'] : null,
             'salary_currency' => (string) $row['salary_currency'],
             'contract_duration' => (string) $row['contract_duration'],
             'joining_date' => (string) $row['joining_date'],
+            'image' => (string) ($row['image'] ?? ''),
             'status' => (string) $row['status'],
             'posted_at' => (string) $row['posted_at'],
         ];
@@ -140,6 +156,16 @@ final class Store
             [self::class, 'seafarerFromRow'],
             Db::all('SELECT * FROM `seafarers` ORDER BY `sort_order` ASC')
         );
+    }
+
+    /** Newest first — admin and dashboard only. */
+    public static function listSeafarersNewest(int $limit = 0): array
+    {
+        $sql = 'SELECT * FROM `seafarers` ORDER BY `created_at` DESC, `sort_order` DESC';
+        if ($limit > 0) {
+            $sql .= ' LIMIT ' . $limit;
+        }
+        return array_map([self::class, 'seafarerFromRow'], Db::all($sql));
     }
 
     /** @return array<string,mixed>|null */
@@ -174,6 +200,9 @@ final class Store
             'vessel_experience' => (string) (($data['vessel_experience'] ?? '') ?: 'Other'),
             'certifications' => json_encode(array_values($certifications), JSON_UNESCAPED_UNICODE),
             'cv_file' => isset($data['cv_file']) && $data['cv_file'] !== '' ? (string) $data['cv_file'] : null,
+            'applied_job_id' => isset($data['applied_job_id']) && $data['applied_job_id'] !== '' ? (string) $data['applied_job_id'] : null,
+            'consent_at' => isset($data['consent_at']) && $data['consent_at'] !== '' ? (string) $data['consent_at'] : null,
+            'consent_version' => isset($data['consent_version']) && $data['consent_version'] !== '' ? (string) $data['consent_version'] : null,
             'status' => 'new',
             'notes' => null,
             'screened_by' => null,
@@ -193,14 +222,28 @@ final class Store
             return null;
         }
         $notesToStore = $notes !== null ? $notes : (string) ($row['notes'] ?? '');
-        Db::update('seafarers', [
+        $data = [
             'status' => $status,
             'notes' => $notesToStore,
-            'screened_by' => $actor,
-            'screened_at' => Clock::isoNow(),
             'updated_at' => Clock::isoNow(),
-        ], '`id` = ?', [$id]);
+        ];
+        if ($status !== 'new') {
+            $data['screened_by'] = $actor;
+            $data['screened_at'] = Clock::isoNow();
+        }
+        Db::update('seafarers', $data, '`id` = ?', [$id]);
         return self::getSeafarer($id);
+    }
+
+    public static function updateSeafarerNotes(string $id, string $notes): ?array
+    {
+        $updated = Db::update(
+            'seafarers',
+            ['notes' => $notes, 'updated_at' => Clock::isoNow()],
+            '`id` = ?',
+            [$id]
+        );
+        return $updated > 0 ? self::getSeafarer($id) : null;
     }
 
     /** @param array<string,mixed> $row @return array<string,mixed> */
@@ -216,6 +259,9 @@ final class Store
             'vessel_experience' => (string) $row['vessel_experience'],
             'certifications' => self::decodeList($row['certifications'] ?? null),
             'cv_file' => $row['cv_file'] !== null ? (string) $row['cv_file'] : null,
+            'applied_job_id' => ($row['applied_job_id'] ?? null) !== null ? (string) $row['applied_job_id'] : null,
+            'consent_at' => ($row['consent_at'] ?? null) !== null ? (string) $row['consent_at'] : null,
+            'consent_version' => ($row['consent_version'] ?? null) !== null ? (string) $row['consent_version'] : null,
             'status' => (string) $row['status'],
             'created_at' => (string) $row['created_at'],
         ];
@@ -245,6 +291,16 @@ final class Store
             [self::class, 'crewFromRow'],
             Db::all('SELECT * FROM `crew_requests` ORDER BY `sort_order` ASC')
         );
+    }
+
+    /** Newest first — admin and dashboard only. */
+    public static function listCrewRequestsNewest(int $limit = 0): array
+    {
+        $sql = 'SELECT * FROM `crew_requests` ORDER BY `created_at` DESC, `sort_order` DESC';
+        if ($limit > 0) {
+            $sql .= ' LIMIT ' . $limit;
+        }
+        return array_map([self::class, 'crewFromRow'], Db::all($sql));
     }
 
     /** @return array<string,mixed>|null */
@@ -502,14 +558,28 @@ final class Store
         $slugSource = (string) (($data['slug'] ?? '') !== '' ? $data['slug'] : $title);
         $slug = self::slugify($slugSource);
         if ($slug === '') {
-            $slug = 'insight-' . (Db::nextCounter('insSeq') + 1);
+            $slug = 'insight-' . strtolower(bin2hex(random_bytes(4)));
         }
         if (Db::value('SELECT COUNT(*) FROM `insights` WHERE `slug` = ?', [$slug]) > 0) {
             return null;
         }
 
+        // The seed rows can be newer than the counter (for example after a
+        // restore or a manual data reset). Skip ids that already exist.
+        $id = '';
+        for ($attempt = 0; $attempt < 1000; $attempt++) {
+            $candidate = 'ins-' . str_pad((string) Db::nextCounter('insSeq'), 3, '0', STR_PAD_LEFT);
+            if ((int) Db::value('SELECT COUNT(*) FROM `insights` WHERE `id` = ?', [$candidate]) === 0) {
+                $id = $candidate;
+                break;
+            }
+        }
+        if ($id === '') {
+            return null;
+        }
+
         $row = [
-            'id' => 'ins-' . str_pad((string) Db::nextCounter('insSeq'), 3, '0', STR_PAD_LEFT),
+            'id' => $id,
             'sort_order' => self::nextSort('insights'),
             'slug' => $slug,
             'title' => $title,
@@ -539,10 +609,17 @@ final class Store
             return null;
         }
 
-        if (isset($patch['slug']) && (string) $patch['slug'] !== (string) $row['slug']) {
-            $taken = Db::value('SELECT COUNT(*) FROM `insights` WHERE `slug` = ? AND `id` <> ?', [(string) $patch['slug'], $id]);
-            if ((int) $taken > 0) {
-                throw new \DomainException('slug-conflict');
+        $normalizedSlug = null;
+        if (array_key_exists('slug', $patch)) {
+            $normalizedSlug = self::slugify((string) $patch['slug']);
+            if ($normalizedSlug === '') {
+                throw new \DomainException('slug-empty');
+            }
+            if ($normalizedSlug !== (string) $row['slug']) {
+                $taken = Db::value('SELECT COUNT(*) FROM `insights` WHERE `slug` = ? AND `id` <> ?', [$normalizedSlug, $id]);
+                if ((int) $taken > 0) {
+                    throw new \DomainException('slug-conflict');
+                }
             }
         }
 
@@ -553,7 +630,7 @@ final class Store
                 continue;
             }
             if ($column === 'slug') {
-                $data['slug'] = self::slugify((string) $patch['slug']);
+                $data['slug'] = $normalizedSlug;
             } else {
                 $data[$column] = $patch[$column] === null ? null : (string) $patch[$column];
             }
@@ -704,16 +781,28 @@ final class Store
         return $row === null ? null : self::userFromRow($row);
     }
 
+    /**
+     * Raw auth row, including password_hash. Only Auth may consume this.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function getUserAuthByEmail(string $email): ?array
+    {
+        return Db::one('SELECT * FROM `admin_users` WHERE LOWER(`email`) = LOWER(?) LIMIT 1', [$email]);
+    }
+
     /** @param array<string,mixed> $data @return array<string,mixed> */
     public static function createUser(array $data): array
     {
+        $passwordHash = trim((string) ($data['password_hash'] ?? ''));
         $row = [
             'id' => 'usr-' . Db::nextCounter('idSeq'),
             'sort_order' => self::nextSortEnd('admin_users'),
             'name' => trim((string) ($data['name'] ?? '')),
             'email' => strtolower(trim((string) ($data['email'] ?? ''))),
             'role' => (string) (($data['role'] ?? '') ?: 'viewer'),
-            'status' => 'invited',
+            'status' => (string) (($data['status'] ?? '') ?: 'invited'),
+            'password_hash' => $passwordHash !== '' ? $passwordHash : null,
             'created_at' => Clock::isoNow(),
             'last_login' => null,
         ];
@@ -748,6 +837,60 @@ final class Store
         return Db::delete('admin_users', '`id` = ?', [$id]) > 0;
     }
 
+    public static function updateUserPassword(string $id, ?string $passwordHash): bool
+    {
+        $hash = $passwordHash !== null && trim($passwordHash) !== '' ? $passwordHash : null;
+        return Db::update('admin_users', ['password_hash' => $hash], '`id` = ?', [$id]) > 0;
+    }
+
+    public static function touchUserLogin(string $id): void
+    {
+        Db::update('admin_users', ['last_login' => Clock::isoNow()], '`id` = ?', [$id]);
+    }
+
+    /** Creates a one-time password reset token; returns the raw token once. */
+    public static function createPasswordReset(string $userId, string $email, int $ttlSeconds = 3600): string
+    {
+        $token = 'amt_reset_' . bin2hex(random_bytes(32));
+        $now = time();
+        Db::delete('admin_password_resets', '`expires_at` <= ? OR `used_at` IS NOT NULL', [$now]);
+        Db::insert('admin_password_resets', [
+            'user_id' => $userId,
+            'email' => strtolower($email),
+            'token_hash' => hash('sha256', $token),
+            'expires_at' => $now + $ttlSeconds,
+            'used_at' => null,
+            'created_at' => Clock::isoNow(),
+        ]);
+        return $token;
+    }
+
+    /** @return array<string,mixed>|null */
+    public static function consumePasswordReset(string $token): ?array
+    {
+        $hash = hash('sha256', $token);
+        $row = Db::one(
+            'SELECT * FROM `admin_password_resets` WHERE `token_hash` = ? AND `used_at` IS NULL AND `expires_at` > ?',
+            [$hash, time()]
+        );
+        if ($row === null) {
+            return null;
+        }
+        Db::update('admin_password_resets', ['used_at' => time()], '`id` = ?', [(string) $row['id']]);
+        return $row;
+    }
+
+    /**
+     * Raw user rows for backup snapshots only. Includes password_hash so a
+     * restore keeps working logins.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function listUsersForBackup(): array
+    {
+        return Db::all('SELECT * FROM `admin_users` ORDER BY `sort_order` ASC');
+    }
+
     /** @param array<string,mixed> $row @return array<string,mixed> */
     private static function userFromRow(array $row): array
     {
@@ -759,6 +902,7 @@ final class Store
             'status' => (string) $row['status'],
             'created_at' => (string) $row['created_at'],
             'last_login' => $row['last_login'] !== null ? (string) $row['last_login'] : null,
+            'has_password' => trim((string) ($row['password_hash'] ?? '')) !== '',
         ];
     }
 

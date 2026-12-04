@@ -1,57 +1,4 @@
-/* Ardson Maritime — admin console styles.
-   Loaded only by admin/index.html, after css/styles.css. */
-
-/* Admin hero slide manager */
-.slide-list { display: grid; gap: 0.75rem; margin-top: 1.5rem; }
-.slide-card {
-    display: grid;
-    grid-template-columns: auto 96px 1fr auto;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    background: #fff;
-    cursor: grab;
-}
-.slide-card:active { cursor: grabbing; }
-.slide-card__handle { color: var(--muted); padding: 0 0.25rem; }
-.slide-thumb {
-    width: 96px;
-    height: 56px;
-    border-radius: var(--r-sm);
-    overflow: hidden;
-    background: var(--sea-50);
-    display: grid;
-    place-items: center;
-    color: var(--sea-700);
-    font-size: 0.8rem;
-    font-weight: 600;
-}
-.slide-thumb img,
-.slide-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.slide-card__body { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
-.slide-card__body strong { font-size: 0.9rem; color: var(--sea-950); }
-.slide-card__body .sub { font-size: 0.75rem; color: var(--muted); }
-.slide-preview {
-    margin-top: 0.75rem;
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-}
-.slide-preview img,
-.slide-preview video {
-    max-width: 240px;
-    max-height: 140px;
-    border-radius: var(--r-sm);
-    border: 1px solid var(--line);
-    object-fit: cover;
-}
-@media (max-width: 600px) {
-    .slide-card { grid-template-columns: 1fr auto; }
-    .slide-card__handle, .slide-thumb { display: none; }
-    .slide-preview { flex-direction: column; align-items: flex-start; }
-}
+/* Ardson Maritime — admin console styles. Loaded after styles.css. */
 
 /* ============================================================
    ADMIN CONSOLE
@@ -110,7 +57,7 @@
     font-size: 0.63rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.32);
+    color: rgba(255, 255, 255, 0.58);
     padding: 0 0.75rem;
     margin: 0 0 0.5rem;
     font-weight: 600;
@@ -611,8 +558,8 @@ select.toolbar-select.field { display: inline-block; }
 @media (max-width: 960px) {
     .admin-layout { grid-template-columns: 1fr; }
     .admin-sidebar {
-        position: sticky;
-        top: 0;
+        position: relative;
+        top: auto;
         z-index: 60;
         height: auto;
         display: grid;
@@ -941,4 +888,344 @@ select.toolbar-select.field { display: inline-block; }
 @media (max-width: 760px) {
     .log-row { grid-template-columns: 2.25rem minmax(0, 1fr); }
     .log-row__meta { grid-column: 2; align-items: flex-start; text-align: left; flex-direction: row; gap: 0.5rem; }
+}
+
+/* ============================================================
+   VACANCY PHOTO UPLOAD
+   ============================================================ */
+.job-photo-preview {
+    margin-top: 0.6rem;
+    max-width: 18rem;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper-2);
+}
+.job-photo-preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.job-photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.55rem;
+}
+.admin-thumb {
+    width: 46px;
+    height: 34px;
+    margin-right: 0.55rem;
+    border-radius: 6px;
+    object-fit: cover;
+    vertical-align: middle;
+}
+.principal-submission {
+    margin: 0.9rem 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+}
+.principal-submission p { margin: 0.25rem 0 0; overflow-wrap: anywhere; }
+.principal-submission p:empty { display: none; }
+
+/* ============================================================
+   REVEAL
+   ============================================================ */
+.reveal { opacity: 1; }
+html.js-ready .reveal:not(.is-visible) { opacity: 0; }
+.reveal.is-visible { animation: fadeUp 0.6s var(--ease) forwards; }
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+    .reveal { opacity: 1; }
+}
+
+/* ============================================================
+   ADMIN UTILITY BAR, NOTIFICATIONS, USER MENU, HELP
+   ============================================================ */
+.admin-utilitybar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: -2rem -2.5rem 1.5rem;
+    padding: 0.6rem 2.5rem;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+}
+.admin-utilitybar__left { min-width: 0; }
+.admin-utilitybar__view {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.admin-utilitybar__actions { display: flex; align-items: center; gap: 0.35rem; }
+.admin-utilitybar__btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.55rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sea-950);
+    font: 600 0.76rem/1 inherit;
+    cursor: pointer;
+}
+.admin-utilitybar__btn svg { width: 18px; height: 18px; }
+.admin-utilitybar__btn:hover { background: #f1f5f9; border-color: var(--line); }
+.admin-utilitybar__btn:focus-visible { outline: 2px solid var(--sea-400); outline-offset: 2px; }
+.admin-utilitybar__label { white-space: nowrap; }
+
+.admin-notif, .admin-user-menu { position: relative; }
+.admin-notif__toggle { position: relative; }
+.admin-notif__badge {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+    font: 700 10px/16px system-ui, sans-serif;
+    text-align: center;
+    box-shadow: 0 0 0 2px #fff;
+}
+.admin-notif__panel, .admin-user-menu__panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    width: min(360px, calc(100vw - 2rem));
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(2, 26, 44, 0.16);
+    z-index: 50;
+    overflow: hidden;
+}
+.admin-user-menu__panel { width: min(290px, calc(100vw - 2rem)); padding: 0.4rem; }
+.admin-notif__head {
+    padding: 0.8rem 0.95rem;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+.admin-notif__head strong { color: var(--sea-950); font-size: 0.84rem; }
+.admin-notif__head span { color: var(--muted); font-size: 0.71rem; }
+.admin-notif__body { max-height: min(60vh, 420px); overflow: auto; padding: 0.45rem; }
+.admin-notif__section h4 {
+    margin: 0.5rem 0.5rem 0.3rem;
+    font-size: 0.64rem;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.admin-notif__item {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.12rem;
+    padding: 0.5rem 0.55rem;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+}
+.admin-notif__item:hover { background: #f1f5f9; }
+.admin-notif__item strong { font-size: 0.78rem; }
+.admin-notif__item span { font-size: 0.71rem; color: var(--muted); }
+.admin-notif__empty { margin: 0.7rem 0.55rem; color: var(--muted); font-size: 0.76rem; }
+.admin-notif__foot { padding: 0.55rem 0.7rem; border-top: 1px solid var(--line); }
+.admin-notif__foot a { font-size: 0.74rem; font-weight: 700; color: var(--sea-700); text-decoration: none; }
+
+.admin-user-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.28rem 0.45rem 0.28rem 0.3rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--sea-950);
+    cursor: pointer;
+}
+.admin-user-chip > svg { width: 15px; height: 15px; color: var(--muted); }
+.admin-user-chip__avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--sea-950);
+    color: #fff;
+    font: 700 0.7rem/1 system-ui, sans-serif;
+    letter-spacing: 0.03em;
+    flex-shrink: 0;
+}
+.admin-user-chip__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+    max-width: 140px;
+}
+.admin-user-chip__text strong,
+.admin-user-chip__text small {
+    max-width: 140px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.admin-user-chip__text strong { font-size: 0.75rem; }
+.admin-user-chip__text small { font-size: 0.64rem; color: var(--muted); }
+.admin-user-menu__identity {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.45rem 0.65rem;
+    margin-bottom: 0.3rem;
+    border-bottom: 1px solid var(--line);
+}
+.admin-user-menu__identity > div { display: flex; flex-direction: column; min-width: 0; }
+.admin-user-menu__identity strong {
+    font-size: 0.78rem;
+    color: var(--sea-950);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.admin-user-menu__identity small {
+    font-size: 0.68rem;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.admin-user-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.52rem 0.55rem;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink);
+    font: 500 0.77rem/1.2 inherit;
+    text-align: left;
+    cursor: pointer;
+    text-decoration: none;
+}
+.admin-user-menu__item svg { width: 16px; height: 16px; color: var(--muted); }
+.admin-user-menu__item:hover { background: #f1f5f9; }
+.admin-user-menu__item--danger { color: #b91c1c; }
+.admin-user-menu__item--danger svg { color: #b91c1c; }
+
+.help-body { display: grid; gap: 0.55rem; max-height: 62vh; overflow: auto; padding-right: 0.25rem; }
+.help-body details {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 0.7rem 0.85rem;
+    background: #fff;
+}
+.help-body summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--sea-950);
+    font-size: 0.84rem;
+}
+.help-body summary::marker { color: var(--sea-400); }
+.help-flow, .help-list {
+    margin: 0.6rem 0 0;
+    padding-left: 1.15rem;
+    color: var(--ink-soft);
+    font-size: 0.79rem;
+    line-height: 1.55;
+    display: grid;
+    gap: 0.35rem;
+}
+.help-body code {
+    background: #f1f5f9;
+    padding: 0.08rem 0.3rem;
+    border-radius: 5px;
+    font-size: 0.75em;
+}
+.help-body .req { color: #dc2626; }
+.profile-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #f8fafc;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+.profile-meta strong { color: var(--sea-950); }
+.admin-main .check-grid { border: 0; padding: 0; margin: 0 0 0.85rem; }
+.admin-main .check-grid legend {
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 0.45rem;
+}
+.admin-main .check-grid .check { font-size: 0.78rem; }
+
+@media (max-width: 960px) {
+    .admin-utilitybar {
+        position: static;
+        margin: -1.5rem -1.25rem 1.25rem;
+        padding: 0.55rem 1.25rem;
+    }
+    .admin-utilitybar__label { display: none; }
+    .admin-user-chip__text { display: none; }
+    .admin-user-chip { padding: 0.28rem; }
+}
+@media (max-width: 560px) {
+    .admin-utilitybar {
+        margin: -1.15rem -0.9rem 1rem;
+        padding: 0.5rem 0.9rem;
+    }
+    .admin-utilitybar__view { display: none; }
+    .admin-utilitybar__actions { margin-left: auto; }
 }

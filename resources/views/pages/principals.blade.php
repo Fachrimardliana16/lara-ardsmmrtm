@@ -21,13 +21,13 @@
     <meta property="og:title" content="For Principals — Ardson Maritime Crewing Services">
     <meta property="og:description" content="Crew recruitment for shipowners and ship managers: verified Indonesian officers and ratings, screened documents, and end-to-end mobilisation.">
     <meta property="og:url" content="https://www.ardsonmaritime.com/principals">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1200&h=630">
+    <meta property="og:image" content="https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="For Principals — Ardson Maritime Crewing Services">
     <meta name="twitter:description" content="Crew recruitment for shipowners and ship managers: verified Indonesian officers and ratings, screened documents, and end-to-end mobilisation.">
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1200&h=630">
+    <meta name="twitter:image" content="https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp">
 
     <!-- Geo / local discovery -->
     <meta name="geo.region" content="ID-JT">
@@ -35,12 +35,8 @@
     <meta name="geo.position" content="-7.3058;109.3654">
     <meta name="ICBM" content="-7.3058, 109.3654">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://images.unsplash.com">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/pages.css">
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/site.min.css?v=622990fc9d">
 
     <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -53,7 +49,7 @@
       "url": "https://www.ardsonmaritime.com",
       "description": "Indonesian maritime manning agency connecting STCW-verified seafarers with international shipowners. Free registration under MLC 2006.",
       "email": "ardsonmaritime@outlook.com",
-      "telephone": "+628****4485",
+      "telephone": "+6285211254485",
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "Purbalingga",
@@ -122,7 +118,7 @@
     <header id="site-header" class="site-header">
     <div class="container header-inner">
 
-        <a href="index.html" class="brand" aria-label="Ardson Maritime Career Center">
+        <a href="index.html" class="brand">
             <span class="brand__mark" aria-hidden="true" data-site-mark>A</span>
             <span class="brand__text">
                 <span class="brand__name" data-site-name>Ardson Maritime</span>
@@ -184,6 +180,10 @@
                         <span class="dropdown-item__title">Submit Crew Request</span>
                         <span class="dropdown-item__desc">Send your crewing specification</span>
                     </button>
+                    <a href="principals.html#post-vacancy" class="dropdown-item" data-nav-page="principals">
+                        <span class="dropdown-item__title">Post a Vacancy</span>
+                        <span class="dropdown-item__desc">Publish a verified opening with a photo</span>
+                    </a>
                 </div>
             </div>
 
@@ -243,6 +243,7 @@
                 <a href="about.html#standards" data-nav-page="about">Verification &amp; Standards</a>
                 <a href="emergency.html" data-nav-page="emergency">Emergency Replacement</a>
                 <button type="button" data-open-modal="principal-modal">Submit Crew Request</button>
+                <a href="principals.html#post-vacancy">Post a Vacancy</a>
             </div>
         </div>
 
@@ -398,7 +399,170 @@
             </div>
         </section>
 
-        <section class="page-section page-section--tint">
+        <section class="page-section" id="post-vacancy">
+            <div class="container">
+                <div class="page-sec-head">
+                    <span class="eyebrow">For shipowners and managers</span>
+                    <h2>Post a vacancy</h2>
+                    <p>
+                        Publish a position directly to our crewing desk. Every submission is checked before it
+                        appears on the public job board, so seafarers only see verified openings.
+                    </p>
+                </div>
+
+                <div class="contact-panel">
+                    <div class="contact-panel__info">
+                        <h2>Reach verified Indonesian seafarers</h2>
+                        <p>
+                            Send the rank, vessel details, joining window, and an optional photo. Our team
+                            confirms the requirement with you, then publishes it to the live vacancy board.
+                        </p>
+                        <ul class="feature-list">
+                            <li><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Reviewed by a crewing coordinator before publication</li>
+                            <li><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Free for seafarers under MLC 2006</li>
+                            <li><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> Photo is compressed to WebP automatically</li>
+                            <li><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg> First shortlist normally within one working day</li>
+                        </ul>
+                        <p class="muted">Questions about the process? <a href="contact.html">Contact the crewing desk</a>.</p>
+                    </div>
+
+                    <form id="principal-vacancy-form" class="contact-panel__form" enctype="multipart/form-data" novalidate>
+                        <div class="form-grid form-grid--2">
+                            <div class="field">
+                                <label for="pv-company">Company name <span class="req">*</span></label>
+                                <input id="pv-company" name="company_name" type="text" required autocomplete="organization" placeholder="Shipping company name">
+                            </div>
+                            <div class="field">
+                                <label for="pv-contact">Contact name <span class="req">*</span></label>
+                                <input id="pv-contact" name="contact_name" type="text" required autocomplete="name" placeholder="Crewing manager">
+                            </div>
+                        </div>
+
+                        <div class="form-grid form-grid--2">
+                            <div class="field">
+                                <label for="pv-email">Contact email <span class="req">*</span></label>
+                                <input id="pv-email" name="email" type="email" required autocomplete="email" placeholder="crewing@company.com">
+                            </div>
+                            <div class="field">
+                                <label for="pv-phone">Phone / WhatsApp</label>
+                                <input id="pv-phone" name="phone" type="tel" autocomplete="tel" placeholder="+65 ...">
+                            </div>
+                        </div>
+
+                        <div class="form-grid form-grid--2">
+                            <div class="field">
+                                <label for="pv-title">Position / rank <span class="req">*</span></label>
+                                <input id="pv-title" name="title" type="text" required list="pv-rank-list" placeholder="e.g. Second Officer">
+                                <datalist id="pv-rank-list">
+                                    <option value="Master / Captain"></option>
+                                    <option value="Chief Officer"></option>
+                                    <option value="Second Officer"></option>
+                                    <option value="Third Officer"></option>
+                                    <option value="Chief Engineer"></option>
+                                    <option value="Second Engineer"></option>
+                                    <option value="Third Engineer"></option>
+                                    <option value="ETO"></option>
+                                    <option value="Bosun"></option>
+                                    <option value="Able Seaman (AB)"></option>
+                                    <option value="Oiler"></option>
+                                    <option value="Fitter"></option>
+                                    <option value="Chief Cook"></option>
+                                </datalist>
+                            </div>
+                            <div class="field">
+                                <label for="pv-category">Department <span class="req">*</span></label>
+                                <select id="pv-category" name="category" required>
+                                    <option value="deck">Deck Department</option>
+                                    <option value="engine">Engine Department</option>
+                                    <option value="hotel">Hotel Department</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-grid form-grid--2">
+                            <div class="field">
+                                <label for="pv-vessel-type">Vessel type <span class="req">*</span></label>
+                                <select id="pv-vessel-type" name="vessel_type" required>
+                                    <option value="Container Vessel">Container Vessel</option>
+                                    <option value="Bulk Carrier">Bulk Carrier</option>
+                                    <option value="General Cargo">General Cargo</option>
+                                    <option value="Oil / Product Tanker">Oil / Product Tanker</option>
+                                    <option value="Chemical Tanker">Chemical Tanker</option>
+                                    <option value="LNG / LPG Carrier">LNG / LPG Carrier</option>
+                                    <option value="Offshore Vessel">Offshore Vessel</option>
+                                    <option value="Tugboat">Tugboat</option>
+                                    <option value="Supply Vessel (PSV / AHTS)">Supply Vessel (PSV / AHTS)</option>
+                                    <option value="Passenger / Cruise Ship">Passenger / Cruise Ship</option>
+                                    <option value="Ferry / Ro-Ro">Ferry / Ro-Ro</option>
+                                    <option value="Yacht">Yacht</option>
+                                    <option value="Fishing Vessel">Fishing Vessel</option>
+                                    <option value="Other Vessel">Other Vessel</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="pv-vessel-name">Vessel name</label>
+                                <input id="pv-vessel-name" name="vessel_name" type="text" placeholder="e.g. MV Horizon">
+                            </div>
+                        </div>
+
+                        <div class="form-grid form-grid--2">
+                            <div class="field">
+                                <label for="pv-flag">Flag state</label>
+                                <input id="pv-flag" name="flag_state" type="text" placeholder="e.g. Panama">
+                            </div>
+                            <div class="field">
+                                <label for="pv-joining">Target joining date <span class="req">*</span></label>
+                                <input id="pv-joining" name="joining_date" type="date" required>
+                            </div>
+                        </div>
+
+                        <div class="form-grid form-grid--2">
+                            <div class="field">
+                                <label for="pv-salary-min">Monthly salary minimum (USD)</label>
+                                <input id="pv-salary-min" name="salary_min" type="number" min="0" placeholder="e.g. 5000">
+                            </div>
+                            <div class="field">
+                                <label for="pv-salary-max">Monthly salary maximum (USD)</label>
+                                <input id="pv-salary-max" name="salary_max" type="number" min="0" placeholder="e.g. 6000">
+                                <span class="dropzone__hint">Optional — leave both blank to show “Negotiable”.</span>
+                            </div>
+                        </div>
+
+                        <div class="form-grid form-grid--2">
+                            <div class="field">
+                                <label for="pv-duration">Contract duration</label>
+                                <input id="pv-duration" name="contract_duration" type="text" placeholder="e.g. 4 months">
+                            </div>
+                            <div class="field">
+                                <label for="pv-photo">Vacancy photo</label>
+                                <input id="pv-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/tiff,image/gif">
+                                <span class="dropzone__hint">Optional. JPG, PNG, WebP, AVIF, TIFF, or GIF up to 15 MB.</span>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label for="pv-notes">Notes for the crewing desk</label>
+                            <textarea id="pv-notes" name="notes" rows="3" maxlength="2000" placeholder="Trade route, embarkation port, experience required, or anything else the shortlist should know."></textarea>
+                        </div>
+
+                        <div class="field" style="position:absolute;left:-9999px" aria-hidden="true">
+                            <label for="pv-website">Website</label>
+                            <input id="pv-website" name="website" type="text" tabindex="-1" autocomplete="off">
+                        </div>
+
+                        <label class="consent">
+                            <input type="checkbox" name="consent" value="1" required>
+                            <span>I confirm this vacancy is genuine and agree to verification under the <a href="privacy.html">privacy policy</a>.</span>
+                        </label>
+
+                        <button type="submit" class="btn btn--primary btn--block">Submit vacancy for review</button>
+                        <p class="dropzone__hint" data-vacancy-submit-status role="status" aria-live="polite"></p>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <section class="page-section page-section--tint" id="crew-request">
             <div class="container">
                 <div class="cta-band">
                     <div>
@@ -507,6 +671,7 @@
         </div>
 
         <form id="seafarer-form" class="modal__form" novalidate>
+                <input type="hidden" name="job_id" id="apply-job-id" value="">
             <div class="form-grid form-grid--2">
                 <div class="field">
                     <label for="seafarer-name">Full name <span class="req">*</span></label>
@@ -521,7 +686,7 @@
             <div class="form-grid form-grid--2">
                 <div class="field">
                     <label for="seafarer-phone">Phone / WhatsApp <span class="req">*</span></label>
-                    <input id="seafarer-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+62 812-3456-7890">
+                    <input id="seafarer-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+62 8xx xxxx xxxx">
                 </div>
                 <div class="field">
                     <label for="seafarer-rank">Applied rank <span class="req">*</span></label>
@@ -608,8 +773,8 @@
             </div>
 
             <label class="consent">
-                <input type="checkbox" required id="consent-check">
-                <span>I consent to Ardson Maritime processing my personal data for crew placement purposes, in line with Indonesia's Personal Data Protection Law.</span>
+                <input type="checkbox" required id="consent-check" name="consent" value="yes">
+                <span>I have read the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and consent to Ardson Maritime processing my personal data for crew placement purposes, in line with Indonesia's Personal Data Protection Law.</span>
             </label>
 
             <button type="submit" class="btn btn--primary btn--block">Submit registration</button>
@@ -690,12 +855,7 @@
 </div>
 
     <script>window.ARDSON_CONFIG = { apiBase: '/api/v1' };</script>
-    <script src="js/catalog.js" defer></script>
-    <script src="js/sanitize.js" defer></script>
-    <script src="js/fallback.js" defer></script>
-    <script src="js/site.js" defer></script>
-    <script src="js/pages.js" defer></script>
-    <script src="js/app.js" defer></script>
+    <script src="js/common.min.js?v=ac69877126" defer></script>
 </body>
 </html>
 

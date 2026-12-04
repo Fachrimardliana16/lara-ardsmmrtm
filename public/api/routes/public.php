@@ -3,7 +3,11 @@
 declare(strict_types=1);
 
 use Ardson\Clock;
+use Ardson\Db;
 use Ardson\FileSignature;
+use Ardson\FormRules;
+use Ardson\Logger;
+use Ardson\Media;
 use Ardson\Notifier;
 use Ardson\Response;
 use Ardson\Storage;
@@ -16,8 +20,14 @@ return static function ($router): void {
     $publicLimit = ['max' => 20, 'window' => 600, 'bucket' => 'public-forms'];
 
     $router->get('/v1/health', static function (): void {
+        try {
+            Db::value('SELECT 1');
+        } catch (\Throwable $e) {
+            Response::fail('Database unavailable.', 503);
+        }
         Response::ok([
             'service' => 'ardson-maritime-api',
+            'database' => 'ok',
             'time' => Clock::isoNow(),
         ]);
     });
@@ -32,12 +42,16 @@ return static function ($router): void {
             $category = '';
         }
         $jobs = Store::listJobs($category !== '' ? $category : null);
+        $jobs = array_values(array_filter(
+            $jobs,
+            static fn(array $job): bool => (string) ($job['status'] ?? 'open') === 'open'
+        ));
         Response::ok(['count' => count($jobs), 'data' => $jobs]);
     });
 
     $router->get('/v1/jobs/{id}', static function (array $params): void {
         $job = Store::getJob($params['id']);
-        if ($job === null) {
+        if ($job === null || (string) ($job['status'] ?? '') === 'pending') {
             Response::fail('Vacancy not found', 404);
         }
         Response::ok(['data' => $job]);
@@ -112,37 +126,15 @@ return static function ($router): void {
             }
         }
 
-        $rules = [
-            'name' => ['label' => 'Full name', 'required' => true, 'minLength' => 3, 'maxLength' => 120],
-            'email' => ['label' => 'Email', 'required' => true, 'type' => 'email', 'maxLength' => 160],
-            'phone' => [
-                'label' => 'Phone / WhatsApp',
-                'required' => true,
-                'minLength' => 7,
-                'maxLength' => 24,
-                'pattern' => '/^[+()\d\s-]+$/',
-                'patternMessage' => 'Phone number may only contain digits, spaces, +, -, and parentheses.',
-            ],
-            'applied_rank' => [
-                'label' => 'Applied rank',
-                'required' => true,
-                'enum' => [
-                    'Master / Captain',
-                    'Chief Officer / 2nd Mate',
-                    'Chief Engineer',
-                    '2nd Engineer / 3rd Engineer',
-                    'Able Seaman (AB) / Bosun',
-                    'Oiler / Fitter',
-                    'Chief Cook / Steward',
-                ],
-            ],
-            'vessel_experience' => ['label' => 'Vessel experience', 'maxLength' => 60],
-            'certifications' => ['label' => 'Certifications', 'type' => 'array'],
-        ];
+        $rules = FormRules::seafarerRegistration();
 
         $errors = Validator::validate($rules, $body);
         if ($errors !== []) {
             Response::fail($errors[0], 422, ['errors' => $errors]);
+        }
+        $consent = strtolower(trim((string) ($body['consent'] ?? '')));
+        if (!in_array($consent, ['yes', 'on', '1'], true)) {
+            Response::fail('Consent to personal data processing is required.', 422);
         }
 
         $certs = [];
@@ -179,6 +171,11 @@ return static function ($router): void {
             }
         }
 
+        $jobId = trim((string) ($body['job_id'] ?? ''));
+        if ($jobId !== '' && Store::getJob($jobId) === null) {
+            $jobId = '';
+        }
+
         $record = Store::createSeafarer([
             'name' => (string) ($body['name'] ?? ''),
             'email' => (string) ($body['email'] ?? ''),
@@ -187,6 +184,9 @@ return static function ($router): void {
             'vessel_experience' => (string) ($body['vessel_experience'] ?? ''),
             'certifications' => $certs,
             'cv_file' => $savedName,
+            'applied_job_id' => $jobId,
+            'consent_at' => \Ardson\Clock::isoNow(),
+            'consent_version' => '2026-12-04',
         ]);
         $keep = true;
 
@@ -205,22 +205,86 @@ return static function ($router): void {
     }, ['limit' => $publicLimit]);
 
     /* ---------------------------------------------------------------- */
+    /* Principal vacancy submission                                     */
+    /* ---------------------------------------------------------------- */
+
+    $router->post('/v1/principals/vacancy', static function ($params, $request) use ($publicLimit): void {
+        $body = $request->body();
+
+        // Silent bot trap. Real principals never fill the hidden field.
+        if (trim((string) ($body['website'] ?? '')) !== '') {
+            Response::fail('Submission rejected.', 422);
+        }
+
+        Validator::check(FormRules::principalVacancy(), $body);
+
+        $imageUrl = '';
+        $photo = $request->file('photo');
+        if ($photo !== null) {
+            $ext = strtolower((string) pathinfo((string) ($photo['name'] ?? ''), PATHINFO_EXTENSION));
+            if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'avif', 'tif', 'tiff', 'gif'], true)) {
+                Response::fail('Photo must be a JPG, PNG, WebP, AVIF, TIFF, or GIF image.', 422);
+            }
+            if ((int) ($photo['size'] ?? 0) > 15 * 1024 * 1024) {
+                Response::fail('Photo must be 15 MB or smaller.', 422);
+            }
+            try {
+                $media = Media::processUpload($photo);
+            } catch (\RuntimeException $e) {
+                Logger::file('[principal-vacancy] ' . $e->getMessage());
+                Response::fail('Could not process that photo. Try a different image.', 500);
+            }
+            if (($media['type'] ?? '') !== 'image') {
+                Response::fail('Photo must be an image.', 422);
+            }
+            $imageUrl = (string) ($media['url'] ?? '');
+        }
+
+        $contactEmail = strtolower(trim((string) ($body['email'] ?? '')));
+        $record = Store::createJob([
+            'title' => (string) ($body['title'] ?? ''),
+            'category' => (string) ($body['category'] ?? 'deck'),
+            'vessel_type' => (string) ($body['vessel_type'] ?? 'Other Vessel'),
+            'vessel_name' => (string) ($body['vessel_name'] ?? ''),
+            'principal' => (string) ($body['company_name'] ?? ''),
+            'flag_state' => (string) ($body['flag_state'] ?? ''),
+            'salary_min' => $body['salary_min'] ?? null,
+            'salary_max' => $body['salary_max'] ?? null,
+            'contract_duration' => (string) ($body['contract_duration'] ?? ''),
+            'joining_date' => (string) ($body['joining_date'] ?? ''),
+            'image' => $imageUrl,
+            'status' => 'pending',
+            'extra' => [
+                'contact_name' => trim((string) ($body['contact_name'] ?? '')),
+                'contact_email' => $contactEmail,
+                'contact_phone' => trim((string) ($body['phone'] ?? '')),
+                'notes' => trim((string) ($body['notes'] ?? '')),
+                'submission' => 'principal',
+            ],
+        ]);
+
+        Notifier::send('New vacancy submitted by principal', [
+            'Company: ' . $record['principal'],
+            'Contact: ' . trim((string) ($body['contact_name'] ?? '')) . ' <' . $contactEmail . '>',
+            'Position: ' . $record['title'],
+            'Vessel: ' . $record['vessel_type'] . ($record['vessel_name'] !== '' ? ' · ' . $record['vessel_name'] : ''),
+            'Joining: ' . $record['joining_date'],
+            'Photo: ' . ($imageUrl !== '' ? $imageUrl : 'not supplied'),
+            'Review: admin → Vacancies → Pending review',
+        ]);
+        Logger::record('info', 'Principal submitted vacancy', (string) $record['id'], $record['principal'] . ' · ' . $record['title']);
+
+        Response::ok([
+            'message' => 'Vacancy submitted for review. Our crewing desk will verify it before publication.',
+            'data' => ['id' => $record['id']],
+        ], 201);
+    }, ['limit' => ['max' => 5, 'window' => 3600, 'bucket' => 'principal-vacancy']]);
+
+    /* ---------------------------------------------------------------- */
     /* Principal crew requests                                          */
     /* ---------------------------------------------------------------- */
 
-    $principalRules = [
-        'company_name' => ['label' => 'Company name', 'required' => true, 'minLength' => 2, 'maxLength' => 160],
-        'email' => ['label' => 'Contact email', 'required' => true, 'type' => 'email', 'maxLength' => 160],
-        'vessel_type' => [
-            'label' => 'Vessel type',
-            'required' => true,
-            'enum' => ['Container', 'Tanker', 'Bulk', 'Offshore', 'Cruise'],
-        ],
-        'joining_date' => ['label' => 'Joining date', 'required' => true, 'type' => 'date'],
-        'required_ranks' => ['label' => 'Required ranks', 'required' => true, 'minLength' => 5, 'maxLength' => 2000],
-        'contract_duration' => ['label' => 'Contract duration', 'maxLength' => 60],
-        'flag_state' => ['label' => 'Flag state', 'maxLength' => 80],
-    ];
+    $principalRules = FormRules::crewRequest();
 
     $router->post('/v1/principals/crew-request', static function ($params, $request) use ($principalRules): void {
         $body = $request->body();

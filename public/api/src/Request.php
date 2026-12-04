@@ -45,7 +45,9 @@ final class Request
     /** @return mixed */
     public function query(string $key, $default = null)
     {
-        return $_GET[$key] ?? $default;
+        $value = $_GET[$key] ?? $default;
+        // Query parameters must be scalar; an array is a malformed request.
+        return is_array($value) ? $default : $value;
     }
 
     /**

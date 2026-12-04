@@ -10,102 +10,14 @@
     const API_BASE = (window.ARDSON_CONFIG && window.ARDSON_CONFIG.apiBase) || '/api/v1';
     const MAX_FILE_BYTES = 5 * 1024 * 1024;
     const ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx'];
+    const AUDIT = window.ARDSON_AUDIT_EMPTY === true;
+    const AUDIT_TEXT = AUDIT ? 'No data yet' : 'Not available';
 
-    const SEED_JOBS = [
-        {
-            id: 'AM-JOB-1001',
-            title: 'Master / Captain',
-            category: 'deck',
-            vessel_type: 'Container Vessel',
-            vessel_name: 'Pacific Line',
-            principal: 'Pacific Shipping Ltd.',
-            flag_state: 'Singapore',
-            salary_min: 8200,
-            salary_max: 9000,
-            salary_currency: 'USD',
-            contract_duration: '4 months',
-            joining_date: '2026-12-05',
-            status: 'open'
-        },
-        {
-            id: 'AM-JOB-1002',
-            title: 'Chief Engineer',
-            category: 'engine',
-            vessel_type: 'Oil / Product Tanker',
-            vessel_name: 'Horizon',
-            principal: 'Horizon Tankers S.A.',
-            flag_state: 'Greece',
-            salary_min: 9500,
-            salary_max: 10200,
-            salary_currency: 'USD',
-            contract_duration: '3 months',
-            joining_date: '2026-12-12',
-            status: 'open'
-        },
-        {
-            id: 'AM-JOB-1003',
-            title: 'Able Seaman (AB)',
-            category: 'deck',
-            vessel_type: 'Bulk Carrier',
-            vessel_name: 'Global Fleet',
-            principal: 'Global Maritime Fleet',
-            flag_state: 'Japan',
-            salary_min: 1800,
-            salary_max: 2100,
-            salary_currency: 'USD',
-            contract_duration: '6 months',
-            joining_date: '2026-11-28',
-            status: 'open'
-        },
-        {
-            id: 'AM-JOB-1004',
-            title: 'Fourth Officer',
-            category: 'deck',
-            vessel_type: 'Passenger / Cruise Ship',
-            vessel_name: 'Royal Ocean',
-            principal: 'Royal Ocean Cruises',
-            flag_state: 'USA',
-            salary_min: 3400,
-            salary_max: 3800,
-            salary_currency: 'USD',
-            contract_duration: '5 months',
-            joining_date: '2026-12-20',
-            status: 'open'
-        },
-        {
-            id: 'AM-JOB-1005',
-            title: 'Second Engineer',
-            category: 'engine',
-            vessel_type: 'Offshore Vessel',
-            vessel_name: 'Trident',
-            principal: 'Trident Offshore Services',
-            flag_state: 'UAE',
-            salary_min: 4500,
-            salary_max: 5200,
-            salary_currency: 'USD',
-            contract_duration: '4 months',
-            joining_date: '2026-12-01',
-            status: 'open'
-        },
-        {
-            id: 'AM-JOB-1006',
-            title: 'Second Officer',
-            category: 'deck',
-            vessel_type: 'LNG / LPG Carrier',
-            vessel_name: 'Trans-Global',
-            principal: 'Trans-Global Shipping',
-            flag_state: 'United Kingdom',
-            salary_min: 5000,
-            salary_max: 5800,
-            salary_currency: 'USD',
-            contract_duration: '4 months',
-            joining_date: '2026-12-08',
-            status: 'open'
-        }
-    ];
+
 
     const state = {
         jobs: [],
+        jobsUnavailable: false,
         activeCategory: 'all',
         selectedJobForApply: null,
         mobileMenuOpen: false
@@ -279,6 +191,30 @@
     /* ------------------------------------------------------------
        SCROLL REVEAL
        ------------------------------------------------------------ */
+    /** Mark the current page in desktop/mobile navigation. */
+    function markActiveNav() {
+        const page = document.body.getAttribute('data-page');
+        if (!page) return;
+        const mark = (rootSel) => {
+            $$(`${rootSel} [data-nav-page]`).forEach((a) => {
+                if (a.getAttribute('data-nav-page') !== page) return;
+                a.classList.add('is-active');
+                a.setAttribute('aria-current', 'page');
+                const group = a.closest('.nav-group, .mobile-group');
+                if (!group) return;
+                const toggle = group.querySelector('[data-dropdown-toggle], [data-accordion]');
+                if (toggle) toggle.classList.add('is-active');
+                if (group.classList.contains('mobile-group')) {
+                    const sub = group.querySelector('.mobile-sub');
+                    if (sub) sub.classList.add('is-open');
+                }
+            });
+        };
+        mark('.main-nav');
+        mark('.mobile-menu');
+        mark('.header-actions');
+    }
+
     function initReveal() {
         const reveals = $$('.reveal');
         if (!reveals.length) return;
@@ -335,7 +271,14 @@
             const trigger = e.target.closest('[data-open-modal]');
             if (trigger) {
                 e.preventDefault();
-                openModal(trigger.getAttribute('data-open-modal'));
+                const modalId = trigger.getAttribute('data-open-modal');
+                if (modalId === 'seafarer-modal' && !trigger.hasAttribute('data-apply-title')) {
+                    const ctx = $('#apply-context');
+                    if (ctx) ctx.classList.remove('is-visible');
+                    const jobInput = $('#apply-job-id');
+                    if (jobInput) jobInput.value = '';
+                }
+                openModal(modalId);
                 return;
             }
             const closer = e.target.closest('[data-modal-close]');
@@ -371,6 +314,15 @@
     /* ------------------------------------------------------------
        JOB BOARD
        ------------------------------------------------------------ */
+    function jobCardPhoto(image) {
+        if (!image) return '';
+        const stem = String(image).replace(/-1200\.webp$/, '').replace(/\.webp$/, '');
+        const srcset = /\/uploads\/hero\/hero-/.test(image)
+            ? ` srcset="${escapeHtml(stem + '-800.webp')} 800w, ${escapeHtml(stem + '-1200.webp')} 1200w, ${escapeHtml(stem + '.webp')} 1600w" sizes="(max-width: 760px) calc(100vw - 4rem), 30vw"`
+            : '';
+        return `<div class="job-card__media"><img src="${escapeHtml(image)}"${srcset} alt="" loading="lazy" fetchpriority="low" decoding="async"></div>`;
+    }
+
     function jobCardHtml(job) {
         const currency = job.salary_currency || 'USD';
         const salaryText = (job.salary_min != null && job.salary_max != null)
@@ -383,10 +335,11 @@
 
         return `
             <article class="job-card" data-category="${escapeHtml(job.category)}" data-id="${escapeHtml(job.id)}">
+                ${jobCardPhoto(job.image)}
                 <div class="job-card__top">
                     <div>
                         <span class="job-card__tag">${escapeHtml(job.vessel_type || 'Maritime')}</span>
-                        <h3 class="job-card__rank">${escapeHtml(job.title)}</h3>
+                        <h2 class="job-card__rank">${escapeHtml(job.title)}</h2>
                         <p class="job-card__vessel">${vesselParts}</p>
                     </div>
                     <div class="job-card__pay">
@@ -405,7 +358,7 @@
                 </div>
                 <div class="job-card__actions">
                     <a href="job.html?id=${encodeURIComponent(job.id)}" class="btn btn--ghost btn--block btn--sm">View details</a>
-                    <button type="button" class="btn btn--soft btn--block btn--sm" data-apply data-apply-title="${escapeHtml(job.title)}" data-apply-rank="${escapeHtml(job.title)}">
+                    <button type="button" class="btn btn--soft btn--block btn--sm" data-apply data-apply-id="${escapeHtml(job.id || '')}" data-apply-title="${escapeHtml(job.title)}" data-apply-rank="${escapeHtml(job.title)}">
                         Apply now
                     </button>
                 </div>
@@ -417,47 +370,59 @@
         const container = $('#job-cards-container');
         if (!container) return;
 
-        // The home page shows a short preview; jobs.html shows the full board.
-        const limit = Number(container.getAttribute('data-limit')) || 0;
+        // The home page shows a short preview per department; jobs.html shows
+        // the full board. Render all cards so changing department can reveal
+        // jobs beyond the first N; applyJobFilter enforces the limit.
         const open = state.jobs.filter(job => (job.status || 'open') === 'open');
-        const visible = limit > 0 ? open.slice(0, limit) : open;
-
-        container.innerHTML = visible.map(jobCardHtml).join('');
+        container.innerHTML = open.map(jobCardHtml).join('');
         applyJobFilter(state.activeCategory);
 
         container.querySelectorAll('[data-apply]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const jobTitle = btn.getAttribute('data-apply-title') || '';
                 const rank = btn.getAttribute('data-apply-rank') || jobTitle;
-                openApply(rank, jobTitle);
+                const jobId = btn.getAttribute('data-apply-id') || '';
+                openApply(rank, jobTitle, jobId);
             });
         });
     }
 
     function applyJobFilter(category) {
         state.activeCategory = category;
-        const cards = $$('.job-card', $('#job-cards-container'));
+        const container = $('#job-cards-container');
+        if (!container) return;
+        const cards = $$('.job-card', container);
+        const limit = Number(container.getAttribute('data-limit')) || 0;
         let visibleCount = 0;
         cards.forEach(card => {
             const cardCat = card.getAttribute('data-category');
-            const show = (category === 'all' || cardCat === category);
+            const matches = (category === 'all' || cardCat === category);
+            const withinLimit = limit === 0 || visibleCount < limit;
+            const show = matches && withinLimit;
             card.classList.toggle('is-hidden', !show);
             if (show) visibleCount++;
         });
 
         const countEl = $('#job-count-visible');
         if (countEl) countEl.textContent = String(visibleCount);
+        const countLabel = $('[data-job-count-label]');
+        if (countLabel) countLabel.textContent = visibleCount === 1 ? 'position' : 'positions';
         const emptyEl = $('#jobs-empty');
         if (emptyEl) {
             emptyEl.classList.toggle('is-visible', visibleCount === 0);
-            // Teks kosong diambil dari fallback supaya tidak berbunyi
-            // "no vacancies in this department" ketika memang belum ada lowongan.
-            const fb = (window.ARD_FALLBACK && window.ARD_FALLBACK.jobs) || {};
             const h3 = emptyEl.querySelector('h3');
             const pEl = emptyEl.querySelector('p');
             if (visibleCount === 0) {
-                if (h3 && fb.empty_title) h3.textContent = fb.empty_title;
-                if (pEl && fb.empty_text) pEl.textContent = fb.empty_text;
+                if (state.jobsUnavailable) {
+                    if (h3) h3.textContent = 'Live vacancies are temporarily unavailable';
+                    if (pEl) pEl.textContent = 'Please try again shortly, or contact the crewing desk directly.';
+                } else if (AUDIT) {
+                    if (h3) h3.textContent = AUDIT_TEXT;
+                    if (pEl) pEl.textContent = AUDIT_TEXT;
+                } else {
+                    if (h3) h3.textContent = 'No open vacancies in this department yet';
+                    if (pEl) pEl.textContent = 'New roles are added regularly. Register your profile for direct matching.';
+                }
             }
         }
 
@@ -470,6 +435,12 @@
 
     async function loadJobs() {
         const skeleton = $('#jobs-loading');
+        if (AUDIT) {
+            if (skeleton) skeleton.style.display = 'none';
+            state.jobs = [];
+            renderJobs();
+            return;
+        }
         if (skeleton) skeleton.style.display = 'grid';
         try {
             const res = await apiRequest('/jobs');
@@ -479,16 +450,22 @@
             // API adalah sumber kebenaran: daftar kosong berarti belum ada
             // lowongan, bukan alasan menampilkan data contoh.
             state.jobs = (res && Array.isArray(res.data)) ? res.data : [];
+            state.jobsUnavailable = false;
         } catch (_err) {
-            state.jobs = SEED_JOBS;
+            // Never show fabricated vacancies. Keep the board empty and use
+            // an honest unavailable state instead.
+            state.jobs = [];
+            state.jobsUnavailable = true;
         } finally {
             if (skeleton) skeleton.style.display = 'none';
             const params = new URLSearchParams(window.location.search);
             const q = (params.get('q') || '').trim().toLowerCase();
             if (q) {
                 state.jobs = state.jobs.filter((job) => {
-                    const hay = [job.title, job.rank, job.vessel, job.location, job.category]
-                        .filter(Boolean).join(' ').toLowerCase();
+                    const hay = [
+                        job.title, job.category, job.vessel_type, job.vessel_name,
+                        job.principal, job.flag_state, job.location
+                    ].filter(Boolean).join(' ').toLowerCase();
                     return hay.includes(q);
                 });
             }
@@ -508,8 +485,10 @@
         loadJobs();
     }
 
-    function openApply(rank, jobTitle) {
-        state.selectedJobForApply = { rank, title: jobTitle };
+    function openApply(rank, jobTitle, jobId = '') {
+        state.selectedJobForApply = { rank, title: jobTitle, id: jobId };
+        const jobInput = $('#apply-job-id');
+        if (jobInput) jobInput.value = jobId;
         const rankSelect = $('#seafarer-rank');
         if (rankSelect && rank) {
             const matched = Array.from(rankSelect.options).find(opt =>
@@ -646,6 +625,8 @@
                     if (label) label.textContent = 'Click to choose a file or drag it here';
                     const ctx = $('#apply-context');
                     if (ctx) ctx.classList.remove('is-visible');
+                    const jobInput = $('#apply-job-id');
+                    if (jobInput) jobInput.value = '';
                     closeModal('seafarer-modal');
                 } catch (err) {
                     const msg = (err.data && err.data.message) || err.message || 'Submission failed. Please try again.';
@@ -697,6 +678,53 @@
                     showToast(msg, 'error');
                 } finally {
                     setBusy(principalForm, false);
+                }
+            });
+        }
+
+        // Principal vacancy submission with optional photo
+        const vacancyForm = $('#principal-vacancy-form');
+        if (vacancyForm) {
+            vacancyForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const status = $('[data-vacancy-submit-status]');
+                const setStatus = (message, isError = false) => {
+                    if (!status) return;
+                    status.textContent = message;
+                    status.style.color = isError ? 'var(--danger)' : 'var(--success)';
+                };
+
+                if (!vacancyForm.reportValidity()) {
+                    setStatus('Please complete the required fields.', true);
+                    return;
+                }
+                const photo = $('#pv-photo');
+                if (photo && photo.files && photo.files[0] && photo.files[0].size > 15 * 1024 * 1024) {
+                    setStatus('Photo must be 15 MB or smaller.', true);
+                    return;
+                }
+
+                setBusy(vacancyForm, true);
+                setStatus('Submitting vacancy for review…');
+                try {
+                    const formData = new FormData(vacancyForm);
+                    const res = await apiRequest('/principals/vacancy', {
+                        method: 'POST',
+                        body: formData
+                    }, 60000);
+                    const id = res && res.data && res.data.id ? ' Reference: ' + res.data.id + '.' : '';
+                    vacancyForm.reset();
+                    setStatus('Vacancy submitted for review.' + id + ' Our crewing desk will contact you after verification.');
+                    showToast('Vacancy submitted for review.' + id, 'success', 6000);
+                    if (window.va && typeof window.va === 'function') {
+                        window.va('event', { name: 'principal_vacancy_submitted' });
+                    }
+                } catch (err) {
+                    const message = (err.data && err.data.message) || err.message || 'Submission failed. Please try again.';
+                    setStatus(message, true);
+                    showToast(message, 'error');
+                } finally {
+                    setBusy(vacancyForm, false);
                 }
             });
         }
@@ -862,6 +890,7 @@
 
     function init() {
         initNavigation();
+        markActiveNav();
         initReveal();
         initModals();
         initJobBoard();

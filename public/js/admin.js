@@ -5,7 +5,7 @@
 (() => {
     'use strict';
 
-    const CFG = window.ARDSON_ADMIN_CONFIG || { apiBase: '/api/v1/admin', login: 'login.html' };
+    const CFG = window.ARDSON_ADMIN_CONFIG || { apiBase: '/api/v1/admin', login: '/admin/login' };
     const API = (CFG.apiBase || '/api/v1/admin').replace(/\/$/, '');
     const TOKEN_KEY = 'ardson_admin_token';
 
@@ -13,7 +13,11 @@
         || window.ARDSON_ADMIN_TOKEN
         || '';
     const setToken = (t) => { sessionStorage.setItem(TOKEN_KEY, t); };
-    const clearToken = () => { sessionStorage.removeItem(TOKEN_KEY); };
+    const clearToken = () => {
+        sessionStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem('ardson_admin_profile');
+        sessionStorage.removeItem('ardson_admin_user');
+    };
 
     /* ------------------------------------------------------------
        Tabel -> kartu di ponsel.
@@ -41,11 +45,12 @@
 
     /* Label halaman aktif di bawah brand sidebar (terlihat saat menu tertutup di ponsel) */
     function syncSidebarCurrent() {
-        const el = document.querySelector('[data-sidebar-current]');
-        if (!el) return;
         const active = document.querySelector('.admin-nav__link.is-active');
         const text = active ? active.textContent.replace(/\s+/g, ' ').trim() : '';
-        el.textContent = text ? text.replace(/\d+$/, '').trim() : 'Dashboard';
+        const label = text ? text.replace(/\d+$/, '').trim() : 'Dashboard';
+        const sidebar = document.querySelector('[data-sidebar-current]');
+        if (sidebar) sidebar.textContent = label;
+        $$('[data-topbar-view]').forEach((el) => { el.textContent = label; });
     }
 
     // Tabel diisi lewat innerHTML di banyak tempat; observer menjaga label tetap ada.
@@ -73,6 +78,7 @@
         permissions: [],
         backups: [],
         logs: [],
+        totals: { seafarers: 0, requests: 0, contacts: 0, subscribers: 0, logs: 0 },
         logSummary: { info: 0, warning: 0, error: 0 },
         logLevel: 'all',
         filters: {
@@ -84,7 +90,11 @@
         editingInsightId: null,
         editingSlideId: null,
         insights: [],
-        heroSlides: []
+        heroSlides: [],
+        profile: null,
+        notifCounts: { seafarers: 0, requests: 0 },
+        notifSeen: { seafarers: 0, requests: 0 },
+        notifItems: { seafarers: [], requests: [] }
     };
 
     /* ------------------------------------------------------------
@@ -92,34 +102,43 @@
        ------------------------------------------------------------ */
     const $ = (sel, root = document) => root.querySelector(sel);
     const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
-    const escapeHtml = (str) => String(str == null ? '' : str)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    const { escapeHtml, setSelectValue, money, formatDate, formatDateTime } = window.ArdsonAdminUtils;
+    const checkedValues = (name, root = document) => $$(`input[name="${name}"]:checked`, root).map((input) => input.value);
+
+    const PAGE_SIZE = 50;
+
+    function renderLoadMore(kind, anchor, loaded, total, loader) {
+        if (!anchor) return;
+        let button = document.querySelector(`[data-load-more="${kind}"]`);
+        if (!total || loaded >= total) {
+            if (button) button.remove();
+            return;
+        }
+        if (!button) {
+            button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn btn--ghost btn--sm';
+            button.dataset.loadMore = kind;
+            button.style.margin = '0.75rem auto 0';
+            button.style.display = 'block';
+            const host = anchor.closest('.table-wrap') || anchor;
+            host.insertAdjacentElement('afterend', button);
+            button.addEventListener('click', () => loader(true));
+        }
+        button.textContent = `Load more (${loaded} of ${total})`;
+    }
 
     /** Rich text previews must never execute markup from stored data. */
     const sanitizeHtml = (html) => (
         window.ArdsonSanitize ? window.ArdsonSanitize.html(html) : escapeHtml(html)
     );
 
-    const money = (min, max) => {
-        if (min == null && max == null) return '<span style="color:var(--muted)">Negotiable</span>';
-        const fmt = (n) => Number(n).toLocaleString('en-US');
-        if (min != null && max != null) return `${fmt(min)} – ${fmt(max)}`;
-        return fmt(min ?? max);
-    };
-
-    const formatDate = (iso) => {
-        if (!iso) return '<span style="color:var(--muted)">—</span>';
-        const d = new Date(String(iso).length === 10 ? iso + 'T00:00:00' : iso);
-        if (Number.isNaN(d.getTime())) return escapeHtml(iso);
-        return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-    };
-
     const statusBadge = (status) => {
         const map = {
             open: 'badge--open',
             filled: 'badge--filled',
             closed: 'badge--muted',
+            pending: 'badge--pending',
             pending_verification: 'badge--pending',
             received: 'badge--unread',
             unread: 'badge--unread',
@@ -168,7 +187,7 @@
             if (res.status === 401 && path !== '/login') {
                 clearToken();
                 showToast('Session expired. Redirecting to sign in…', 'error');
-                setTimeout(() => window.location.replace(CFG.login || 'login.html'), 1200);
+                setTimeout(() => window.location.replace(CFG.login || '/admin/login'), 1200);
             }
             return { ok: res.ok, status: res.status, data };
         } catch (err) {
@@ -198,7 +217,7 @@
             if (res.status === 401) {
                 clearToken();
                 showToast('Session expired. Redirecting to sign in…', 'error');
-                setTimeout(() => window.location.replace(CFG.login || 'login.html'), 1200);
+                setTimeout(() => window.location.replace(CFG.login || '/admin/login'), 1200);
                 return;
             }
             if (!res.ok) {
@@ -230,10 +249,18 @@
     /* ------------------------------------------------------------
        Views
        ------------------------------------------------------------ */
-    function switchView(name) {
+    function switchView(name, updateHash = true) {
         $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== name; });
-        $$('[data-view]').forEach((link) => link.classList.toggle('is-active', link.dataset.view === name));
-        window.location.hash = name;
+        $$('[data-view]').forEach((link) => {
+            const active = link.dataset.view === name;
+            link.classList.toggle('is-active', active);
+            if (active) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+        if (updateHash && window.location.hash !== '#' + name) {
+            window.location.hash = name;
+        }
+        document.title = `${name.charAt(0).toUpperCase() + name.slice(1)} — Ardson Admin`;
         loadView(name);
     }
 
@@ -272,6 +299,7 @@
         if (openHint) openHint.textContent = String(stats.openRequests ?? stats.crewRequests ?? 0);
         $$('[data-health]').forEach((el) => { el.textContent = String(stats[el.dataset.health] ?? 0); });
         updateNavCounts(stats);
+        renderNotifications(data.data);
 
         const seaList = $('[data-recent="seafarers"]');
         const reqList = $('[data-recent="requests"]');
@@ -318,9 +346,10 @@
     }
 
     function updateGreeting() {
+        const profile = state.profile || readStoredProfile();
         const email = sessionStorage.getItem('ardson_admin_user') || 'admin@ardsonmaritime.com';
-        const handle = String(email).split('@')[0].replace(/[._-]+/g, ' ');
-        const first = handle.split(' ').filter(Boolean)[0] || 'Admin';
+        const source = (profile && profile.name) ? String(profile.name) : String(email).split('@')[0].replace(/[._-]+/g, ' ');
+        const first = source.split(/\s+/).filter(Boolean)[0] || 'Admin';
         const name = first.charAt(0).toUpperCase() + first.slice(1);
         $$('[data-admin-firstname]').forEach((el) => { el.textContent = name; });
 
@@ -337,7 +366,7 @@
 
     function startClock() {
         updateGreeting();
-        setInterval(updateGreeting, 1000);
+        setInterval(updateGreeting, 60000);
     }
 
     function updateNavCounts(stats) {
@@ -358,6 +387,412 @@
             // Zero counts read as quiet; non-zero read as active.
             badge.style.opacity = value > 0 ? '1' : '0.45';
         });
+    }
+
+    /* ------------------------------------------------------------
+       Profile, utility bar, help, notifications
+       ------------------------------------------------------------ */
+    function openPanel(id) {
+        const modal = typeof id === 'string' ? document.getElementById(id) : id;
+        if (!modal) return;
+        modal.dataset.returnFocus = document.activeElement && document.activeElement.id
+            ? document.activeElement.id
+            : '';
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        const target = modal.querySelector(
+            'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [href]'
+        );
+        if (target) setTimeout(() => target.focus(), 60);
+    }
+
+    function confirmDiscard(modal) {
+        if (!modal || modal.dataset.dirty !== '1') return true;
+        return window.confirm('Discard unsaved changes in this dialog?');
+    }
+
+    function closePanel(id) {
+        const modal = typeof id === 'string' ? document.getElementById(id) : id;
+        if (!modal) return;
+        if (!confirmDiscard(modal)) return;
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        modal.dataset.dirty = '0';
+        document.body.style.overflow = '';
+        const returnId = modal.dataset.returnFocus;
+        if (returnId) {
+            const previous = document.getElementById(returnId);
+            if (previous) previous.focus();
+        }
+    }
+
+    // Dirty-state tracking for dialogs. A submit clears the flag before the
+    // request runs so successful saves close without an extra confirmation.
+    document.addEventListener('input', (event) => {
+        const modal = event.target.closest('.modal.is-open');
+        if (modal && event.target.matches('input, select, textarea')) modal.dataset.dirty = '1';
+    }, true);
+    document.addEventListener('change', (event) => {
+        const modal = event.target.closest('.modal.is-open');
+        if (modal && event.target.matches('select, input[type="file"]')) modal.dataset.dirty = '1';
+    }, true);
+    document.addEventListener('submit', (event) => {
+        const modal = event.target.closest('.modal');
+        if (modal) modal.dataset.dirty = '0';
+    }, true);
+
+    // Prevent double-clicks/Enter from creating duplicate users, roles,
+    // backups, or other records while the first request is in flight.
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        if (form.dataset.submitting === '1') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+        form.dataset.submitting = '1';
+        const button = form.querySelector('button[type="submit"]');
+        if (button) button.disabled = true;
+        setTimeout(() => {
+            form.dataset.submitting = '0';
+            if (button) button.disabled = false;
+        }, 2000);
+    }, true);
+
+    function readStoredProfile() {
+        try {
+            return JSON.parse(sessionStorage.getItem('ardson_admin_profile') || 'null');
+        } catch (_err) {
+            return null;
+        }
+    }
+
+    function profileInitials(name, email) {
+        const words = String(name || '').trim().split(/\s+/).filter(Boolean);
+        if (words.length >= 2) return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+        if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+        return String(email || 'AD').slice(0, 2).toUpperCase();
+    }
+
+    function updateProfileUI() {
+        const profile = state.profile;
+        if (!profile) return;
+        const name = profile.name || 'Admin';
+        const email = profile.email || '';
+        $$('[data-profile-name]').forEach((el) => { el.textContent = name; });
+        $$('[data-profile-email]').forEach((el) => { el.textContent = email; });
+        $$('[data-profile-initials]').forEach((el) => { el.textContent = profileInitials(name, email); });
+        $$('[data-profile-role]').forEach((el) => { el.textContent = profile.role || '—'; });
+        $$('[data-profile-status]').forEach((el) => { el.textContent = profile.status || '—'; });
+        sessionStorage.setItem('ardson_admin_user', email);
+        sessionStorage.setItem('ardson_admin_profile', JSON.stringify(profile));
+        updateGreeting();
+        applyPermissionUI(profile.permissions || []);
+    }
+
+    const VIEW_PERMISSIONS = {
+        jobs: 'jobs.manage',
+        seafarers: 'seafarers.view',
+        requests: 'requests.view',
+        contacts: 'contacts.view',
+        subscribers: 'newsletter.manage',
+        settings: 'settings.manage',
+        insights: 'insights.manage',
+        users: 'users.manage',
+        roles: 'users.manage',
+        backups: 'backup.manage',
+        logs: 'logs.view'
+    };
+
+    function applyPermissionUI(permissions) {
+        const granted = new Set(Array.isArray(permissions) ? permissions : []);
+        const all = granted.has('*');
+        Object.entries(VIEW_PERMISSIONS).forEach(([view, permission]) => {
+            const link = $(`[data-view="${view}"]`);
+            if (link) link.hidden = !(all || granted.has(permission));
+        });
+    }
+
+    async function loadProfile() {
+        const { ok, data } = await api('/profile');
+        if (ok && data?.data) {
+            state.profile = data.data;
+            updateProfileUI();
+        }
+    }
+
+    async function openProfileModal() {
+        if (!state.profile) await loadProfile();
+        const profile = state.profile || {};
+        $('#profile-name').value = profile.name || '';
+        $('#profile-email').value = profile.email || '';
+        $('#profile-current-password').value = '';
+        $('#profile-new-password').value = '';
+        $('#profile-confirm-password').value = '';
+        closeUserMenu();
+        openPanel('profile-modal');
+    }
+
+    function closeProfileModal() {
+        closePanel('profile-modal');
+    }
+
+    async function submitProfileForm(e) {
+        e.preventDefault();
+        const name = ($('#profile-name')?.value || '').trim();
+        const email = ($('#profile-email')?.value || '').trim();
+        const current = $('#profile-current-password')?.value || '';
+        const next = $('#profile-new-password')?.value || '';
+        const confirm = $('#profile-confirm-password')?.value || '';
+
+        if (!name || !email) {
+            showToast('Name and email are required.', 'error');
+            return;
+        }
+        if (next || confirm) {
+            if (next !== confirm) {
+                showToast('The new password confirmation does not match.', 'error');
+                return;
+            }
+            if (next.length < 10) {
+                showToast('Password must be at least 10 characters.', 'error');
+                return;
+            }
+            if (!current) {
+                showToast('Enter your current password to change it.', 'error');
+                return;
+            }
+        }
+
+        const payload = { name, email };
+        if (next) {
+            payload.current_password = current;
+            payload.new_password = next;
+            payload.confirm_password = confirm;
+        }
+
+        const { ok, data } = await api('/profile', { method: 'PATCH', body: payload });
+        if (ok) {
+            state.profile = data.data;
+            updateProfileUI();
+            updateSessionProfile(data.data);
+            closeProfileModal();
+            showToast(data.message || 'Profile updated.', 'success');
+        } else {
+            showToast(data?.message || 'Could not update the profile.', 'error');
+        }
+    }
+
+    function updateSessionProfile(profile) {
+        if (!profile) return;
+        state.profile = profile;
+        sessionStorage.setItem('ardson_admin_profile', JSON.stringify(profile));
+        sessionStorage.setItem('ardson_admin_user', profile.email || '');
+        updateProfileUI();
+    }
+
+    function openHelpModal() {
+        openPanel('help-modal');
+    }
+
+    function closeHelpModal() {
+        closePanel('help-modal');
+    }
+
+    function closeNotifPanel() {
+        const panel = $('[data-notif-panel]');
+        const toggle = $('[data-notif-toggle]');
+        if (panel) panel.hidden = true;
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    }
+
+    function closeUserMenu() {
+        const panel = $('[data-user-menu-panel]');
+        const toggle = $('[data-user-menu-toggle]');
+        if (panel) panel.hidden = true;
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleNotifPanel() {
+        const panel = $('[data-notif-panel]');
+        const toggle = $('[data-notif-toggle]');
+        if (!panel || !toggle) return;
+        const show = panel.hidden;
+        closeUserMenu();
+        panel.hidden = !show;
+        toggle.setAttribute('aria-expanded', String(show));
+        if (show) markNotificationsSeen();
+    }
+
+    function toggleUserMenu() {
+        const panel = $('[data-user-menu-panel]');
+        const toggle = $('[data-user-menu-toggle]');
+        if (!panel || !toggle) return;
+        const show = panel.hidden;
+        closeNotifPanel();
+        panel.hidden = !show;
+        toggle.setAttribute('aria-expanded', String(show));
+    }
+
+    function initUtilitybar() {
+        $$('[data-admin-help]').forEach((btn) => btn.addEventListener('click', openHelpModal));
+        const notifToggle = $('[data-notif-toggle]');
+        if (notifToggle) notifToggle.addEventListener('click', toggleNotifPanel);
+        const userToggle = $('[data-user-menu-toggle]');
+        if (userToggle) userToggle.addEventListener('click', toggleUserMenu);
+        $$('[data-open-profile]').forEach((btn) => btn.addEventListener('click', openProfileModal));
+
+        const profileForm = $('#profile-form');
+        if (profileForm) profileForm.addEventListener('submit', submitProfileForm);
+
+        document.addEventListener('click', (event) => {
+            if (!event.target.closest('.admin-notif')) closeNotifPanel();
+            if (!event.target.closest('.admin-user-menu')) closeUserMenu();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            closeNotifPanel();
+            closeUserMenu();
+        });
+    }
+
+    function notifSeenKey() {
+        const id = (state.profile && state.profile.id) || 'anon';
+        return 'ardson_admin_notif_seen_v1:' + id;
+    }
+
+    function readNotifSeen() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(notifSeenKey()) || '{}');
+            return {
+                seafarers: Number(raw.seafarers) || 0,
+                requests: Number(raw.requests) || 0
+            };
+        } catch (_err) {
+            return { seafarers: 0, requests: 0 };
+        }
+    }
+
+    function writeNotifSeen(value) {
+        try {
+            localStorage.setItem(notifSeenKey(), JSON.stringify(value));
+        } catch (_err) {
+            /* Storage can be unavailable in private modes. */
+        }
+    }
+
+    async function markNotificationsSeen() {
+        const seafarers = (state.notifItems?.seafarers || []).map((item) => item.id).filter(Boolean);
+        const requests = (state.notifItems?.requests || []).map((item) => item.id).filter(Boolean);
+        const badge = $('[data-notif-badge]');
+        if (badge) badge.hidden = true;
+        if (!seafarers.length && !requests.length) return;
+        await api('/notifications/seen', {
+            method: 'POST',
+            body: { seafarers, requests }
+        });
+    }
+
+    function notificationItemHtml(kind, item) {
+        const id = escapeHtml(item.id || '');
+        if (kind === 'seafarer') {
+            return `<button type="button" class="admin-notif__item" data-notif-seafarer="${id}">
+                <strong>${escapeHtml(item.name || 'Seafarer')}</strong>
+                <span>${escapeHtml(item.rank || '—')} · ${escapeHtml(item.reference || '')}</span>
+            </button>`;
+        }
+        return `<button type="button" class="admin-notif__item" data-notif-request="${id}">
+            <strong>${escapeHtml(item.company || 'Crew request')}</strong>
+            <span>${escapeHtml(item.vessel || '—')} · ${escapeHtml(item.status || 'new')}</span>
+        </button>`;
+    }
+
+    function renderNotifications(data) {
+        const stats = (data && data.stats) || {};
+        state.notifCounts = {
+            seafarers: Number(stats.newSeafarers) || 0,
+            requests: Number(stats.newRequests) || 0
+        };
+        state.notifItems = {
+            seafarers: (data && data.newSeafarerItems) || [],
+            requests: (data && data.newRequestItems) || []
+        };
+
+        const unseen = Math.max(0, Number(data?.unseenSeafarers) || 0)
+            + Math.max(0, Number(data?.unseenRequests) || 0);
+        const badge = $('[data-notif-badge]');
+        if (badge) {
+            badge.hidden = unseen <= 0;
+            badge.textContent = unseen > 9 ? '9+' : String(unseen);
+        }
+
+        const body = $('[data-notif-body]');
+        if (!body) return;
+        const seaItems = state.notifItems.seafarers;
+        const reqItems = state.notifItems.requests;
+        body.innerHTML = `
+            <section class="admin-notif__section">
+                <h4>New seafarers</h4>
+                ${seaItems.length ? seaItems.map((item) => notificationItemHtml('seafarer', item)).join('') : '<p class="admin-notif__empty">No new registrations.</p>'}
+            </section>
+            <section class="admin-notif__section">
+                <h4>New crew requests</h4>
+                ${reqItems.length ? reqItems.map((item) => notificationItemHtml('request', item)).join('') : '<p class="admin-notif__empty">No new requests.</p>'}
+            </section>
+            <div class="admin-notif__foot">
+                <a href="#" data-notif-view="seafarers">Open all seafarers</a>
+                &nbsp;·&nbsp;
+                <a href="#" data-notif-view="requests">Open crew requests</a>
+            </div>`;
+
+        $$('[data-notif-seafarer]', body).forEach((btn) => {
+            btn.addEventListener('click', () => openNotificationItem('seafarer', btn.dataset.notifSeafarer));
+        });
+        $$('[data-notif-request]', body).forEach((btn) => {
+            btn.addEventListener('click', () => openNotificationItem('request', btn.dataset.notifRequest));
+        });
+        $$('[data-notif-view]', body).forEach((link) => {
+            link.addEventListener('click', (event) => {
+                event.preventDefault();
+                closeNotifPanel();
+                switchView(link.dataset.notifView);
+            });
+        });
+    }
+
+    async function refreshNotifications() {
+        const { ok, data } = await api('/stats');
+        if (ok && data?.data) renderNotifications(data.data);
+    }
+
+    async function initNotifications() {
+        await loadProfile();
+        state.notifSeen = readNotifSeen();
+        await refreshNotifications();
+
+        setInterval(() => {
+            if (document.visibilityState === 'visible') refreshNotifications();
+        }, 60000);
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') refreshNotifications();
+        });
+    }
+
+    async function openNotificationItem(kind, id) {
+        closeNotifPanel();
+        if (!id) return;
+        if (kind === 'seafarer') {
+            switchView('seafarers');
+            await loadSeafarers();
+            openSeafarerDetail(id);
+            return;
+        }
+        switchView('requests');
+        await loadRequests();
+        openRecordDetail('requests', id);
     }
 
     /* ------------------------------------------------------------
@@ -392,6 +827,7 @@
         tbody.innerHTML = rows.map((job) => `
             <tr data-row-id="${escapeHtml(job.id)}" tabindex="0">
                 <td>
+                    ${job.image ? `<img class="admin-thumb" src="${escapeHtml(job.image)}" alt="" loading="lazy" decoding="async">` : ''}
                     <strong>${escapeHtml(job.title)}</strong>
                     <span class="sub">${escapeHtml(job.category || '')}</span>
                 </td>
@@ -400,14 +836,17 @@
                     ${job.vessel_name ? `<span class="sub">${escapeHtml(/^mv\b/i.test(job.vessel_name) ? job.vessel_name : `MV ${job.vessel_name}`)}</span>` : ''}
                     ${job.flag_state ? `<span class="sub">Flag: ${escapeHtml(job.flag_state)}</span>` : ''}
                 </td>
-                <td>${escapeHtml(job.principal)}</td>
+                <td>
+                    ${escapeHtml(job.principal)}
+                    ${job.contact_email ? `<span class="sub">${escapeHtml(job.contact_email)}</span>` : ''}
+                </td>
                 <td>${money(job.salary_min, job.salary_max)}</td>
                 <td>${formatDate(job.joining_date)}</td>
                 <td>${statusBadge(job.status)}</td>
                 <td>
                     <div class="cell-actions">
                         <button type="button" class="btn btn--soft btn--sm" data-edit-job="${escapeHtml(job.id)}">Edit</button>
-                        <button type="button" class="btn btn--ghost btn--sm" data-toggle-status="${escapeHtml(job.id)}">${job.status === 'open' ? 'Close' : 'Reopen'}</button>
+                        <button type="button" class="btn btn--ghost btn--sm" data-toggle-status="${escapeHtml(job.id)}">${job.status === 'open' ? 'Close' : (job.status === 'pending' ? 'Publish' : 'Reopen')}</button>
                         <button type="button" class="btn btn--ghost btn--danger btn--sm" data-delete-job="${escapeHtml(job.id)}">Delete</button>
                     </div>
                 </td>
@@ -418,6 +857,83 @@
         $$('[data-edit-job]', tbody).forEach((b) => b.addEventListener('click', () => openJobEditor(b.dataset.editJob)));
         $$('[data-toggle-status]', tbody).forEach((b) => b.addEventListener('click', () => toggleJobStatus(b.dataset.toggleStatus)));
         $$('[data-delete-job]', tbody).forEach((b) => b.addEventListener('click', () => deleteJob(b.dataset.deleteJob)));
+    }
+
+    function setJobPhoto(url, statusText) {
+        const hidden = $('#job-image');
+        const preview = $('[data-job-photo-preview]');
+        const image = $('[data-job-photo-img]');
+        const remove = $('[data-job-photo-remove]');
+        if (hidden) hidden.value = url || '';
+        if (image) image.src = url || '';
+        if (preview) preview.hidden = !url;
+        if (remove) remove.hidden = !url;
+        if (statusText) {
+            const status = $('[data-job-photo-status]');
+            if (status) status.textContent = statusText;
+        }
+    }
+
+    function resetJobPhotoInput() {
+        const input = $('#job-photo');
+        if (input) input.value = '';
+    }
+
+    function setJobPhotoStatus(text) {
+        const status = $('[data-job-photo-status]');
+        if (status) status.textContent = text;
+    }
+
+    async function uploadJobPhoto(file) {
+        setJobPhotoStatus('Uploading and compressing…');
+        const body = new FormData();
+        body.append('file', file);
+        try {
+            const res = await fetch(`${API}/uploads/job-photo`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${getToken()}` },
+                body
+            });
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok || !payload?.data?.url) {
+                setJobPhotoStatus(payload?.message || 'Upload failed.');
+                showToast(payload?.message || 'Could not upload the vacancy photo.', 'error');
+                return null;
+            }
+            return payload.data;
+        } catch (_err) {
+            setJobPhotoStatus('Could not reach the server.');
+            showToast('Could not reach the server.', 'error');
+            return null;
+        }
+    }
+
+    function wireJobPhoto() {
+        const input = $('#job-photo');
+        if (input) {
+            input.addEventListener('change', () => {
+                const file = input.files && input.files[0];
+                if (!file) return;
+                if (!file.type.startsWith('image/')) {
+                    input.value = '';
+                    setJobPhotoStatus('Choose an image file.');
+                    return;
+                }
+                const preview = $('[data-job-photo-preview]');
+                const image = $('[data-job-photo-img]');
+                const remove = $('[data-job-photo-remove]');
+                if (image) image.src = URL.createObjectURL(file);
+                if (preview) preview.hidden = false;
+                if (remove) remove.hidden = false;
+                setJobPhotoStatus(`Selected ${file.name}. It will be compressed when you save.`);
+            });
+        }
+        $$('[data-job-photo-remove]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                resetJobPhotoInput();
+                setJobPhoto('', 'Photo will be removed when you save.');
+            });
+        });
     }
 
     function openJobEditor(jobId) {
@@ -434,9 +950,9 @@
             if (!job) return showToast('Vacancy not found.', 'error');
             eyebrow.textContent = 'Edit vacancy';
             title.textContent = `Update ${job.title}`;
-            $('#job-title').value = job.title || '';
-            $('#job-category').value = job.category || 'deck';
-            $('#job-vessel-type').value = job.vessel_type || 'Container Vessel';
+            setSelectValue('#job-title', job.title || '');
+            setSelectValue('#job-category', job.category || 'deck');
+            setSelectValue('#job-vessel-type', job.vessel_type || 'Container Vessel');
             $('#job-vessel-name').value = job.vessel_name || '';
             $('#job-principal').value = job.principal || '';
             $('#job-flag').value = job.flag_state || '';
@@ -445,11 +961,30 @@
             $('#job-joining').value = (job.joining_date || '').slice(0, 10);
             $('#job-duration').value = job.contract_duration || '';
             $('#job-status').value = job.status || 'open';
+            const submission = $('[data-job-submission]');
+            if (submission) {
+                const contact = [job.contact_name, job.contact_email, job.contact_phone]
+                    .map((v) => String(v || '').trim())
+                    .filter(Boolean)
+                    .join(' · ');
+                const notes = String(job.notes || '').trim();
+                const contactEl = $('[data-job-submission-contact]');
+                const notesEl = $('[data-job-submission-notes]');
+                if (contactEl) contactEl.textContent = contact;
+                if (notesEl) notesEl.textContent = notes;
+                submission.hidden = !contact && !notes;
+            }
+            resetJobPhotoInput();
+            setJobPhoto(job.image || '', job.image ? 'Current photo. Choose a new file to replace it.' : 'Optional. Compressed to WebP automatically.');
         } else {
             eyebrow.textContent = 'New vacancy';
             title.textContent = 'Publish a position';
             form.reset();
             $('#job-status').value = 'open';
+            const submission = $('[data-job-submission]');
+            if (submission) submission.hidden = true;
+            resetJobPhotoInput();
+            setJobPhoto('', 'Optional. Compressed to WebP automatically.');
         }
 
         modal.classList.add('is-open');
@@ -461,6 +996,8 @@
     function closeJobEditor() {
         const modal = $('#job-modal');
         if (!modal) return;
+        if (!confirmDiscard(modal)) return;
+        modal.dataset.dirty = '0';
         modal.classList.remove('is-open');
         modal.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
@@ -481,6 +1018,19 @@
             const raw = $(sel).value.trim();
             return raw === '' ? null : Number(raw);
         };
+        let imageUrl = ($('#job-image')?.value || '').trim();
+        const photoInput = $('#job-photo');
+        if (photoInput && photoInput.files && photoInput.files[0]) {
+            const media = await uploadJobPhoto(photoInput.files[0]);
+            if (!media) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save vacancy';
+                return;
+            }
+            imageUrl = media.url;
+            setJobPhoto(imageUrl, 'Photo uploaded and compressed. Save to publish it.');
+            resetJobPhotoInput();
+        }
         const payload = {
             title: $('#job-title').value.trim(),
             category: $('#job-category').value,
@@ -492,6 +1042,7 @@
             salary_max: optionalNumber('#job-salary-max'),
             joining_date: $('#job-joining').value || null,
             contract_duration: $('#job-duration').value.trim(),
+            image: imageUrl,
             status: $('#job-status').value
         };
 
@@ -638,6 +1189,8 @@
     function closeInsightEditor() {
         const modal = $('#insight-modal');
         if (!modal) return;
+        if (!confirmDiscard(modal)) return;
+        modal.dataset.dirty = '0';
         modal.classList.remove('is-open');
         modal.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
@@ -712,10 +1265,13 @@
     /* ------------------------------------------------------------
        Seafarers
        ------------------------------------------------------------ */
-    async function loadSeafarers() {
-        const { ok, data } = await api('/seafarers');
+    async function loadSeafarers(append = false) {
+        const offset = append ? state.seafarers.length : 0;
+        const { ok, data } = await api(`/seafarers?limit=${PAGE_SIZE}&offset=${offset}`);
         if (!ok) return showToast(data?.message || 'Could not load seafarers.', 'error');
-        state.seafarers = data.data || [];
+        const rows = data.data || [];
+        state.seafarers = append ? state.seafarers.concat(rows) : rows;
+        state.totals.seafarers = Number(data.total ?? state.seafarers.length);
         renderSeafarers();
     }
 
@@ -785,11 +1341,60 @@
             if (ok) {
                 showToast(`Seafarer marked as ${next}.`, 'success');
                 await loadSeafarers();
+                await loadDashboard();
+                await refreshNotifications();
             } else {
                 showToast(data?.message || 'Could not update the seafarer.', 'error');
                 sel.disabled = false;
             }
         }));
+
+        renderLoadMore('seafarers', tbody, state.seafarers.length, state.totals.seafarers, loadSeafarers);
+    }
+
+    function openSeafarerCreate() {
+        const form = $('#seafarer-create-form');
+        if (!form) return;
+        form.reset();
+        $('#seafarer-create-status').value = 'new';
+        openPanel('seafarer-create-modal');
+        setTimeout(() => $('#seafarer-create-name')?.focus(), 60);
+    }
+
+    function closeSeafarerCreate() {
+        closePanel('seafarer-create-modal');
+    }
+
+    async function submitSeafarerCreate(e) {
+        e.preventDefault();
+        const form = e.currentTarget;
+        if (!form.reportValidity()) return;
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
+
+        const payload = {
+            name: $('#seafarer-create-name').value.trim(),
+            email: $('#seafarer-create-email').value.trim(),
+            phone: $('#seafarer-create-phone').value.trim(),
+            applied_rank: $('#seafarer-create-rank').value,
+            vessel_experience: $('#seafarer-create-vessel').value,
+            certifications: checkedValues('certifications', form),
+            status: $('#seafarer-create-status').value,
+            notes: $('#seafarer-create-notes').value.trim()
+        };
+
+        const { ok, data } = await api('/seafarers', { method: 'POST', body: payload });
+        btn.disabled = false;
+        btn.textContent = 'Save seafarer';
+
+        if (ok) {
+            closeSeafarerCreate();
+            showToast(data.message || 'Seafarer created.', 'success');
+            await Promise.all([loadSeafarers(), loadDashboard(), refreshNotifications()]);
+        } else {
+            showToast(data?.message || 'Could not create the seafarer.', 'error');
+        }
     }
 
     function openSeafarerDetail(id) {
@@ -813,6 +1418,8 @@
                 <div class="detail-item"><span>Phone</span><strong>${escapeHtml(s.phone || '—')}</strong></div>
                 <div class="detail-item"><span>Status</span><strong>${statusBadge(s.status)}</strong></div>
                 <div class="detail-item"><span>Submitted</span><strong>${formatDate(s.created_at)}</strong></div>
+                <div class="detail-item"><span>Applied vacancy</span><strong>${escapeHtml(s.applied_job_id || 'General registration')}</strong></div>
+                <div class="detail-item"><span>Consent</span><strong>${s.consent_at ? formatDate(s.consent_at) + ' · v' + escapeHtml(s.consent_version || '—') : 'Not recorded'}</strong></div>
             </div>
             <div class="detail-block">
                 <h3>Certifications</h3>
@@ -871,7 +1478,7 @@
             const vessel = [record.vessel_type, vesselName].filter(Boolean).join(' · ');
             const salary = record.salary_min == null && record.salary_max == null
                 ? 'Negotiable'
-                : `${record.salary_currency || 'USD'} ${money(record.salary_min, record.salary_max)}`;
+                : `${escapeHtml(record.salary_currency || 'USD')} ${money(record.salary_min, record.salary_max)}`;
             return {
                 eyebrow: 'Vacancy',
                 title: record.title || 'Vacancy',
@@ -924,15 +1531,17 @@
                         ${detailItem('Reference', record.reference || record.id)}
                         ${detailItem('Company', record.company_name)}
                         ${detailItem('Email', `<a href="mailto:${escapeHtml(record.email || '')}">${escapeHtml(record.email || '—')}</a>`, true)}
-                        ${detailItem('Phone', record.phone)}
                         ${detailItem('Vessel type', record.vessel_type)}
                         ${detailItem('Flag state', record.flag_state)}
                         ${detailItem('Contract', record.contract_duration)}
                         ${detailItem('Target joining', formatDate(record.joining_date), true)}
+                        ${detailItem('Emergency', record.emergency ? 'Yes — priority desk' : 'No', true)}
+                        ${detailItem('Port', record.port)}
                         ${detailItem('Status', statusBadge(record.status || 'new'), true)}
                         ${detailItem('Submitted', formatDate(record.created_at), true)}
                     </div>
                     ${detailBlock('Ranks required', record.required_ranks)}
+                    ${detailBlock('Reason for emergency', record.reason)}
                     ${detailBlock('Notes', record.notes)}
                     ${actions(`<a class="btn btn--soft btn--sm" href="mailto:${escapeHtml(record.email || '')}">Email principal</a>`)}`
             };
@@ -1086,10 +1695,13 @@
     /* ------------------------------------------------------------
        Crew requests
        ------------------------------------------------------------ */
-    async function loadRequests() {
-        const { ok, data } = await api('/crew-requests');
+    async function loadRequests(append = false) {
+        const offset = append ? state.requests.length : 0;
+        const { ok, data } = await api(`/crew-requests?limit=${PAGE_SIZE}&offset=${offset}`);
         if (!ok) return showToast(data?.message || 'Could not load crew requests.', 'error');
-        state.requests = data.data || [];
+        const rows = data.data || [];
+        state.requests = append ? state.requests.concat(rows) : rows;
+        state.totals.requests = Number(data.total ?? state.requests.length);
         renderRequests();
     }
 
@@ -1150,6 +1762,7 @@
                 showToast(`Crew request moved to ${sel.value}.`, 'success');
                 await loadRequests();
                 await loadDashboard();
+                await refreshNotifications();
             } else {
                 showToast(data?.message || 'Could not update the crew request.', 'error');
                 sel.disabled = false;
@@ -1159,6 +1772,8 @@
             const r = state.requests.find((row) => String(row.id) === String(b.dataset.requestToJob));
             if (r) openJobEditorFromRequest(r);
         }));
+
+        renderLoadMore('requests', tbody, state.requests.length, state.totals.requests, loadRequests);
     }
 
     function openJobEditorFromRequest(r) {
@@ -1176,13 +1791,62 @@
         showToast('Vacancy editor pre-filled from the crew request.', 'info', 2600);
     }
 
+    function openCrewRequestCreate() {
+        const form = $('#crew-request-create-form');
+        if (!form) return;
+        form.reset();
+        $('#request-create-status').value = 'new';
+        openPanel('crew-request-create-modal');
+        setTimeout(() => $('#request-create-company')?.focus(), 60);
+    }
+
+    function closeCrewRequestCreate() {
+        closePanel('crew-request-create-modal');
+    }
+
+    async function submitCrewRequestCreate(e) {
+        e.preventDefault();
+        const form = e.currentTarget;
+        if (!form.reportValidity()) return;
+        const btn = form.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        btn.textContent = 'Saving…';
+
+        const payload = {
+            company_name: $('#request-create-company').value.trim(),
+            email: $('#request-create-email').value.trim(),
+            vessel_type: $('#request-create-vessel').value,
+            joining_date: $('#request-create-joining').value,
+            required_ranks: $('#request-create-ranks').value.trim(),
+            contract_duration: $('#request-create-duration').value.trim(),
+            flag_state: $('#request-create-flag').value.trim(),
+            status: $('#request-create-status').value,
+            notes: $('#request-create-notes').value.trim()
+        };
+
+        const { ok, data } = await api('/crew-requests', { method: 'POST', body: payload });
+        btn.disabled = false;
+        btn.textContent = 'Save request';
+
+        if (ok) {
+            closeCrewRequestCreate();
+            showToast(data.message || 'Crew request created.', 'success');
+            await Promise.all([loadRequests(), loadDashboard(), refreshNotifications()]);
+        } else {
+            showToast(data?.message || 'Could not create the crew request.', 'error');
+        }
+    }
+
     /* ------------------------------------------------------------
        Contacts
        ------------------------------------------------------------ */
-    async function loadContacts() {
-        const { ok, data } = await api('/contacts');
+    async function loadContacts(append = false) {
+        const offset = append ? state.contacts.length : 0;
+        const { ok, data } = await api(`/contacts?limit=${PAGE_SIZE}&offset=${offset}`);
         if (!ok) return showToast(data?.message || 'Could not load messages.', 'error');
-        state.contacts = data.data || [];
+        const rows = data.data || [];
+        state.contacts = append ? state.contacts.concat(rows) : rows;
+        state.totals.contacts = Number(data.total ?? state.contacts.length);
         renderContacts();
     }
 
@@ -1231,15 +1895,20 @@
                 sel.disabled = false;
             }
         }));
+
+        renderLoadMore('contacts', tbody, state.contacts.length, state.totals.contacts, loadContacts);
     }
 
     /* ------------------------------------------------------------
        Subscribers
        ------------------------------------------------------------ */
-    async function loadSubscribers() {
-        const { ok, data } = await api('/subscribers');
+    async function loadSubscribers(append = false) {
+        const offset = append ? state.subscribers.length : 0;
+        const { ok, data } = await api(`/subscribers?limit=${PAGE_SIZE}&offset=${offset}`);
         if (!ok) return showToast(data?.message || 'Could not load subscribers.', 'error');
-        state.subscribers = data.data || [];
+        const rows = data.data || [];
+        state.subscribers = append ? state.subscribers.concat(rows) : rows;
+        state.totals.subscribers = Number(data.total ?? state.subscribers.length);
         renderSubscribers();
     }
 
@@ -1256,12 +1925,14 @@
         if (empty) empty.hidden = state.subscribers.length > 0;
 
         const countEl = $('[data-subscriber-count]');
-        if (countEl) countEl.textContent = String(state.subscribers.length);
+        if (countEl) countEl.textContent = String(state.totals.subscribers || state.subscribers.length);
         const latestEl = $('[data-subscriber-latest]');
         if (latestEl) {
             const dates = state.subscribers.map((s) => s.subscribed_at).filter(Boolean).sort();
             latestEl.textContent = dates.length ? formatDate(dates[dates.length - 1]) : '—';
         }
+
+        renderLoadMore('subscribers', tbody, state.subscribers.length, state.totals.subscribers, loadSubscribers);
     }
 
     /* ------------------------------------------------------------
@@ -1405,15 +2076,24 @@
     function initPageEditor() {
         const select = $('[data-page-select]');
         if (!select) return;
+        const previous = select.value;
         select.innerHTML = PAGE_EDITOR_PAGES
             .map((page) => `<option value="${page.slug}">${escapeHtml(page.label)}</option>`)
             .join('');
-        if (pageEditorReady) return;
-        pageEditorReady = true;
-        select.addEventListener('change', () => loadPageEditor());
-        $$('[data-page-load]').forEach((btn) => btn.addEventListener('click', () => seedPageEditor(select.value, true)));
-        const clear = $('[data-page-clear]');
-        if (clear) clear.addEventListener('click', clearPageOverride);
+        select.value = PAGE_EDITOR_PAGES.some((page) => page.slug === previous)
+            ? previous
+            : PAGE_EDITOR_PAGES[0].slug;
+
+        if (!pageEditorReady) {
+            pageEditorReady = true;
+            select.addEventListener('change', () => loadPageEditor());
+            $$('[data-page-load]').forEach((btn) => btn.addEventListener('click', () => seedPageEditor(select.value, true)));
+            const clear = $('[data-page-clear]');
+            if (clear) clear.addEventListener('click', clearPageOverride);
+        }
+
+        // Always reload the fields for the selected slug so navigating away
+        // and back cannot save one page's content under another page.
         loadPageEditor();
     }
 
@@ -1535,6 +2215,18 @@
                 ['link_label', 'Link label'], ['link_href', 'Link URL']
             ]
         },
+        about: {
+            fields: [['eyebrow', 'Eyebrow'], ['title', 'Title'], ['lede', 'Intro', 'textarea']],
+            items: []
+        },
+        jobs: {
+            fields: [['eyebrow', 'Eyebrow'], ['title', 'Title']],
+            items: []
+        },
+        insights: {
+            fields: [['eyebrow', 'Eyebrow'], ['title', 'Title']],
+            items: []
+        },
         faq: {
             fields: [['eyebrow', 'Eyebrow'], ['title', 'Title']],
             itemLabel: 'Question',
@@ -1597,18 +2289,19 @@
         if (!schema) return;
         const data = state.settings?.blocks?.[key] || {};
         const items = Array.isArray(data.items) ? data.items : [];
+        const hasItems = Array.isArray(schema.items) && schema.items.length > 0;
         root.innerHTML = `
             <div class="form-grid form-grid--2" data-block-head>
                 ${schema.fields.map(([name, label, type]) => blockField(name, label, data[name], type)).join('')}
             </div>
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:1.5rem">
+            ${hasItems ? `<div style="display:flex;align-items:center;justify-content:space-between;margin-top:1.5rem">
                 <h3>${escapeHtml(schema.itemLabel)}s</h3>
                 <button type="button" class="btn btn--ghost btn--sm" data-block-add>Add ${escapeHtml(schema.itemLabel.toLowerCase())}</button>
             </div>
             <div data-block-items>
                 ${items.map((item) => blockItemHtml(schema, item)).join('')}
             </div>
-            <div class="table-empty" data-block-empty ${items.length ? 'hidden' : ''}>No entries yet. Add one above.</div>`;
+            <div class="table-empty" data-block-empty ${items.length ? 'hidden' : ''}>No entries yet. Add one above.</div>` : ''}`;
     }
 
     function collectBlockPayload() {
@@ -1620,15 +2313,17 @@
         $$('[data-block-head] [data-block-field]').forEach((el) => {
             block[el.dataset.blockField] = el.value.trim();
         });
-        block.items = $$('[data-block-item]', root).map((item) => {
-            const row = {};
-            $$('[data-block-field]', item).forEach((el) => {
-                row[el.dataset.blockField] = el.dataset.blockType === 'lines'
-                    ? el.value.split('\n').map((line) => line.trim()).filter(Boolean)
-                    : el.value.trim();
+        if (Array.isArray(schema.items) && schema.items.length > 0) {
+            block.items = $$('[data-block-item]', root).map((item) => {
+                const row = {};
+                $$('[data-block-field]', item).forEach((el) => {
+                    row[el.dataset.blockField] = el.dataset.blockType === 'lines'
+                        ? el.value.split('\n').map((line) => line.trim()).filter(Boolean)
+                        : el.value.trim();
+                });
+                return row;
             });
-            return row;
-        });
+        }
         return { [select.value]: block };
     }
 
@@ -1839,6 +2534,8 @@
     function closeSlideEditor() {
         const modal = $('#slide-modal');
         if (!modal) return;
+        if (!confirmDiscard(modal)) return;
+        modal.dataset.dirty = '0';
         modal.classList.remove('is-open');
         modal.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
@@ -1976,6 +2673,9 @@
             return setSlideUploadStatus('Choose a video file.', 'error');
         }
 
+        // Bind the result to the slide that was open when the upload started.
+        const modal = $('#slide-modal');
+        const slideContext = state.editingSlideId || 'new';
         let upload = file;
         if (kind === 'image') {
             setSlideUploadStatus('Optimizing image…', 'info');
@@ -1984,6 +2684,11 @@
 
         const media = await uploadSlideMedia(upload);
         if (!media) return;
+        if (!modal || !modal.classList.contains('is-open') || (state.editingSlideId || 'new') !== slideContext) {
+            // The modal was closed or another slide was opened while the
+            // upload was in flight; never attach it to the wrong slide.
+            return;
+        }
         if (kind === 'image') {
             $('#slide-image').value = media.url;
             updateSlidePreview('image', media.url);
@@ -2017,6 +2722,35 @@
             if (input) input.addEventListener('change', () => handleSlideFile(kind, input.files && input.files[0]));
         });
 
+        const optimizeUrl = $('[data-optimize-image-url]');
+        if (optimizeUrl) {
+            optimizeUrl.addEventListener('click', async () => {
+                const input = $('#slide-image');
+                const status = $('[data-image-url-status]');
+                const url = (input?.value || '').trim();
+                if (!/^https?:\/\//i.test(url)) {
+                    if (status) status.textContent = 'Paste an HTTP or HTTPS image URL first.';
+                    return;
+                }
+                const original = optimizeUrl.textContent;
+                optimizeUrl.disabled = true;
+                optimizeUrl.textContent = 'Optimizing…';
+                if (status) status.textContent = 'Downloading and converting to WebP…';
+                const { ok, data } = await api('/uploads/hero-url', { method: 'POST', body: { url } });
+                optimizeUrl.disabled = false;
+                optimizeUrl.textContent = original;
+                if (!ok || !data?.data?.url) {
+                    if (status) status.textContent = data?.message || 'Could not optimize that image.';
+                    showToast(data?.message || 'Could not optimize that image.', 'error');
+                    return;
+                }
+                input.value = data.data.url;
+                updateSlidePreview('image', data.data.url);
+                if (status) status.textContent = `Saved as ${data.data.url} (${Math.round((data.data.bytes || 0) / 1024)} KB WebP).`;
+                showToast('Image downloaded and compressed to WebP.', 'success');
+            });
+        }
+
         $$('[data-slide-clear]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const kind = btn.dataset.slideClear;
@@ -2040,10 +2774,28 @@
         submitBtn.disabled = true;
         submitBtn.textContent = 'Saving…';
 
+        let imageUrl = $('#slide-image').value.trim();
+        if ($('#slide-type').value === 'image' && /^https?:\/\//i.test(imageUrl)) {
+            const status = $('[data-image-url-status]');
+            if (status) status.textContent = 'Downloading and converting the image to WebP…';
+            const optimized = await api('/uploads/hero-url', { method: 'POST', body: { url: imageUrl } });
+            if (!optimized.ok || !optimized.data?.data?.url) {
+                if (status) status.textContent = optimized.data?.message || 'Could not optimize that image.';
+                showToast(optimized.data?.message || 'Could not optimize that image URL.', 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save slide';
+                return;
+            }
+            imageUrl = optimized.data.data.url;
+            $('#slide-image').value = imageUrl;
+            updateSlidePreview('image', imageUrl);
+            if (status) status.textContent = `Saved as ${imageUrl} (${Math.round((optimized.data.data.bytes || 0) / 1024)} KB WebP).`;
+        }
+
         const payload = {
             type: $('#slide-type').value,
             duration: Number($('#slide-duration').value) || 7000,
-            image: $('#slide-image').value.trim(),
+            image: imageUrl,
             video: $('#slide-video').value.trim(),
             video_fallback: $('#slide-video-fallback').value.trim(),
             poster: $('#slide-poster').value.trim(),
@@ -2120,7 +2872,7 @@
             <tr data-row-id="${escapeHtml(u.id)}" tabindex="0">
                 <td>
                     <strong>${escapeHtml(u.name)}</strong>
-                    <span class="sub">${escapeHtml(u.email)}</span>
+                    <span class="sub">${escapeHtml(u.email)}${u.has_password === false ? ' · No password set' : ''}</span>
                 </td>
                 <td>${escapeHtml(roleName(u.role))}</td>
                 <td>${userStatusBadge(u.status)}</td>
@@ -2128,6 +2880,7 @@
                 <td>
                     <div class="cell-actions">
                         <button type="button" class="btn btn--soft btn--sm" data-edit-user="${escapeHtml(u.id)}">Edit</button>
+                        <button type="button" class="btn btn--soft btn--sm" data-reset-user="${escapeHtml(u.id)}">Reset link</button>
                         <button type="button" class="btn btn--ghost btn--danger btn--sm" data-delete-user="${escapeHtml(u.id)}">Remove</button>
                     </div>
                 </td>
@@ -2135,6 +2888,7 @@
         if (empty) empty.hidden = state.users.length > 0;
 
         $$('[data-edit-user]', tbody).forEach((b) => b.addEventListener('click', () => openUserForm(b.dataset.editUser)));
+        $$('[data-reset-user]', tbody).forEach((b) => b.addEventListener('click', () => createUserResetLink(b.dataset.resetUser)));
         $$('[data-delete-user]', tbody).forEach((b) => b.addEventListener('click', () => deleteUser(b.dataset.deleteUser)));
     }
 
@@ -2143,7 +2897,9 @@
         if (!form) return;
         form.hidden = false;
         form.dataset.userId = userId || '';
-        $('#user-form-title').textContent = userId ? 'Edit user' : 'Invite a user';
+        $('#user-form-title').textContent = userId ? 'Edit user' : 'Add a user';
+        const passwordEl = $('#user-password');
+        if (passwordEl) passwordEl.value = '';
 
         if (userId) {
             const user = state.users.find((u) => u.id === userId);
@@ -2180,6 +2936,8 @@
             role: $('#user-role').value,
             status: $('#user-status').value
         };
+        const password = $('#user-password')?.value || '';
+        if (password) payload.password = password;
         const { ok, data } = await api(
             isEdit ? `/users/${encodeURIComponent(form.dataset.userId)}` : '/users',
             { method: isEdit ? 'PATCH' : 'POST', body: payload }
@@ -2192,6 +2950,20 @@
         } else {
             showToast(data?.message || 'Could not save the user.', 'error');
         }
+    }
+
+    async function createUserResetLink(userId) {
+        const user = state.users.find((u) => u.id === userId);
+        if (!user) return;
+        if (!window.confirm(`Create a one-time password reset link for ${user.email}?`)) return;
+        const { ok, data } = await api(`/users/${encodeURIComponent(userId)}/reset-link`, { method: 'POST' });
+        if (!ok) {
+            showToast(data?.message || 'Could not create the reset link.', 'error');
+            return;
+        }
+        const url = window.location.origin + (data.data?.path || '');
+        window.prompt('Copy this one-time link and send it to the user. It expires in 60 minutes.', url);
+        showToast('Reset link created.', 'success');
     }
 
     async function deleteUser(userId) {
@@ -2355,6 +3127,7 @@
                 <td>${formatDate(b.created_at)}</td>
                 <td>
                     <div class="cell-actions">
+                        <button type="button" class="btn btn--soft btn--sm" data-download-backup="${escapeHtml(b.id)}">Download</button>
                         <button type="button" class="btn btn--soft btn--sm" data-restore-backup="${escapeHtml(b.id)}">Restore</button>
                         <button type="button" class="btn btn--ghost btn--danger btn--sm" data-delete-backup="${escapeHtml(b.id)}">Delete</button>
                     </div>
@@ -2363,8 +3136,36 @@
         }).join('');
         if (empty) empty.hidden = state.backups.length > 0;
 
+        $$('[data-download-backup]', tbody).forEach((b) => b.addEventListener('click', () => downloadBackup(b.dataset.downloadBackup)));
         $$('[data-restore-backup]', tbody).forEach((b) => b.addEventListener('click', () => restoreBackup(b.dataset.restoreBackup)));
         $$('[data-delete-backup]', tbody).forEach((b) => b.addEventListener('click', () => deleteBackup(b.dataset.deleteBackup)));
+    }
+
+    async function downloadBackup(id) {
+        try {
+            const res = await fetch(`${API}/backups/${encodeURIComponent(id)}/download`, {
+                headers: { Authorization: `Bearer ${getToken()}` }
+            });
+            if (!res.ok) {
+                const data = await res.json().catch(() => ({}));
+                showToast(data.message || 'Could not download the backup.', 'error');
+                return;
+            }
+            const blob = await res.blob();
+            const disposition = res.headers.get('Content-Disposition') || '';
+            const match = /filename="?([^";]+)"?/i.exec(disposition);
+            const filename = match ? match[1] : 'ardson-backup.json';
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (_err) {
+            showToast('Could not reach the API. Please check the connection.', 'error');
+        }
     }
 
     async function createBackup() {
@@ -2380,12 +3181,24 @@
     async function restoreBackup(backupId) {
         const backup = state.backups.find((b) => b.id === backupId);
         if (!backup) return;
-        if (!window.confirm(`Restore ${backup.filename}? Current settings and records will be replaced.`)) return;
-        const { ok, data } = await api(`/backups/${encodeURIComponent(backupId)}/restore`, { method: 'POST' });
+        if (!window.confirm(`Restore ${backup.filename}? Current settings and records will be replaced. A safety backup is created first.`)) return;
+
+        const confirmFilename = window.prompt(`Type the backup filename to confirm:\n${backup.filename}`, '');
+        if (confirmFilename !== backup.filename) {
+            if (confirmFilename !== null) showToast('Filename did not match. Restore cancelled.', 'error');
+            return;
+        }
+        const password = window.prompt('Re-enter your current password to restore this backup.', '');
+        if (!password) return;
+
+        const { ok, data } = await api(`/backups/${encodeURIComponent(backupId)}/restore`, {
+            method: 'POST',
+            body: { confirm_filename: confirmFilename, password }
+        });
         if (ok) {
-            showToast(data.message || 'Backup restored.', 'success');
-            await loadDashboard();
-            await loadBackups();
+            showToast(data.message || 'Backup restored. Sign in again.', 'success');
+            clearToken();
+            window.location.href = '/admin/login';
         } else {
             showToast(data?.message || 'Could not restore the backup.', 'error');
         }
@@ -2405,10 +3218,13 @@
     /* ------------------------------------------------------------
        Logs
        ------------------------------------------------------------ */
-    async function loadLogs() {
-        const { ok, data } = await api(`/logs?level=${encodeURIComponent(state.logLevel)}`);
+    async function loadLogs(append = false) {
+        const offset = append ? state.logs.length : 0;
+        const { ok, data } = await api(`/logs?level=${encodeURIComponent(state.logLevel)}&limit=${PAGE_SIZE}&offset=${offset}`);
         if (!ok) return showToast(data?.message || 'Could not load logs.', 'error');
-        state.logs = data.data || [];
+        const rows = data.data || [];
+        state.logs = append ? state.logs.concat(rows) : rows;
+        state.totals.logs = Number(data.total ?? state.logs.length);
         state.logSummary = data.summary || state.logSummary;
         renderLogs();
     }
@@ -2445,11 +3261,13 @@
                 </div>
                 <div class="log-row__meta">
                     <span class="log-row__actor">${escapeHtml(log.actor || 'system')}</span>
-                    <time>${formatDate(log.created_at)}</time>
+                    <time datetime="${escapeHtml(log.created_at || '')}">${formatDateTime(log.created_at)}</time>
                 </div>
             </div>`;
         }).join('');
         if (empty) empty.hidden = state.logs.length > 0;
+
+        renderLoadMore('logs', list, state.logs.length, state.totals.logs, loadLogs);
     }
 
     async function clearLogs() {
@@ -2483,14 +3301,21 @@
        Modals
        ------------------------------------------------------------ */
     function initModals() {
+        const closeHandlers = {
+            'job-modal': closeJobEditor,
+            'insight-modal': closeInsightEditor,
+            'slide-modal': closeSlideEditor,
+            'seafarer-modal': closeSeafarerDetail,
+            'record-modal': closeRecordDetail,
+            'help-modal': closeHelpModal,
+            'profile-modal': closeProfileModal,
+            'seafarer-create-modal': closeSeafarerCreate,
+            'crew-request-create-modal': closeCrewRequestCreate
+        };
         $$('[data-modal-close]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const id = btn.dataset.modalClose;
-                if (id === 'insight-modal') closeInsightEditor();
-                else if (id === 'slide-modal') closeSlideEditor();
-                else if (id === 'seafarer-modal') closeSeafarerDetail();
-                else if (id === 'record-modal') closeRecordDetail();
-                else closeJobEditor();
+                const handler = closeHandlers[btn.dataset.modalClose];
+                if (handler) handler();
             });
         });
         const modal = $('#job-modal');
@@ -2518,9 +3343,30 @@
             recordModal.addEventListener('mousedown', (e) => { if (e.target === recordModal) closeRecordDetail(); });
             recordModal.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeRecordDetail(); });
         }
+        [
+            ['help-modal', closeHelpModal],
+            ['profile-modal', closeProfileModal],
+            ['seafarer-create-modal', closeSeafarerCreate],
+            ['crew-request-create-modal', closeCrewRequestCreate]
+        ].forEach(([id, close]) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('mousedown', (e) => { if (e.target === el) close(); });
+            el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+        });
+
+        $$('[data-admin-new-seafarer]').forEach((b) => b.addEventListener('click', () => openSeafarerCreate()));
+        const seafarerCreateForm = $('#seafarer-create-form');
+        if (seafarerCreateForm) seafarerCreateForm.addEventListener('submit', submitSeafarerCreate);
+
+        $$('[data-admin-new-request]').forEach((b) => b.addEventListener('click', () => openCrewRequestCreate()));
+        const crewRequestCreateForm = $('#crew-request-create-form');
+        if (crewRequestCreateForm) crewRequestCreateForm.addEventListener('submit', submitCrewRequestCreate);
+
         $$('[data-admin-new-job]').forEach((b) => b.addEventListener('click', () => openJobEditor(null)));
         const form = $('#job-form');
         if (form) form.addEventListener('submit', submitJobForm);
+        wireJobPhoto();
 
         $$('[data-admin-new-insight]').forEach((b) => b.addEventListener('click', () => openInsightEditor(null)));
         const insightForm = $('#insight-form');
@@ -2552,9 +3398,13 @@
        ------------------------------------------------------------ */
     function initFilters() {
         $$('[data-filter]').forEach((input) => {
+            let timer = null;
             input.addEventListener('input', () => {
                 state.filters[input.dataset.filter] = input.value;
-                renderJobs(); renderSeafarers(); renderRequests(); renderInsights();
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    renderJobs(); renderSeafarers(); renderRequests(); renderInsights();
+                }, 150);
             });
         });
         $$('[data-filter-select]').forEach((select) => {
@@ -2594,10 +3444,23 @@
             await loadView(currentView());
             showToast('Data refreshed.', 'success', 2200);
         }));
+        try {
+            const channel = new BroadcastChannel('ardson-admin-auth');
+            channel.addEventListener('message', (event) => {
+                if (event.data === 'logout') {
+                    clearToken();
+                    window.location.replace(CFG.login || '/admin/login');
+                }
+            });
+            window.__ardsonLogoutChannel = channel;
+        } catch (_err) {
+            /* BroadcastChannel is unavailable in older browsers. */
+        }
         $$('[data-admin-logout]').forEach((b) => b.addEventListener('click', async () => {
             await api('/logout', { method: 'POST' });
+            if (window.__ardsonLogoutChannel) window.__ardsonLogoutChannel.postMessage('logout');
             clearToken();
-            window.location.replace(CFG.login || 'login.html');
+            window.location.replace(CFG.login || '/admin/login');
         }));
         $$('[data-admin-export]').forEach((b) => b.addEventListener('click', () => {
             // Prefix formula starters so a subscriber email cannot execute
@@ -2684,8 +3547,11 @@
             if (ok && data?.data?.token) {
                 setToken(data.data.token);
                 sessionStorage.setItem('ardson_admin_user', data.data.user || 'Admin');
+                if (data.data.profile) {
+                    sessionStorage.setItem('ardson_admin_profile', JSON.stringify(data.data.profile));
+                }
                 btn.textContent = 'Welcome back…';
-                window.location.replace('index.html');
+                window.location.replace('/admin/index.html');
             } else {
                 showToast(data?.message || 'Sign in failed. Please check your credentials.', 'error');
                 btn.disabled = false;
@@ -2696,8 +3562,11 @@
 
     function init() {
         if ($('#admin-login-form')) { initLogin(); return; }
-        const userEl = $('[data-admin-user]');
-        if (userEl) userEl.textContent = 'Signed in · ' + (sessionStorage.getItem('ardson_admin_user') || 'Admin');
+        const storedProfile = readStoredProfile();
+        if (storedProfile) {
+            state.profile = storedProfile;
+            updateProfileUI();
+        }
         startClock();
         initNav();
         initSidebarMenu();
@@ -2707,13 +3576,24 @@
         observeTables();
         labelTableCells();
         syncSidebarCurrent();
-        window.addEventListener('hashchange', syncSidebarCurrent);
+        window.addEventListener('hashchange', () => {
+            const name = (window.location.hash || '').replace(/^#/, '') || 'dashboard';
+            switchView(name, false);
+            syncSidebarCurrent();
+        });
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted && !getToken()) {
+                window.location.replace(CFG.login || '/admin/login');
+            }
+        });
         initTopbar();
+        initUtilitybar();
+        initNotifications();
         document.addEventListener('click', (event) => {
             const trigger = event.target.closest('[data-cv-download]');
             if (trigger) downloadCv(trigger.dataset.cvDownload);
         });
-        switchView(currentView());
+        switchView(currentView(), false);
     }
 
     if (document.readyState === 'loading') {

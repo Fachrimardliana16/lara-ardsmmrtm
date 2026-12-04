@@ -21,13 +21,13 @@
     <meta property="og:title" content="Training &amp; Certification — Ardson Maritime">
     <meta property="og:description" content="STCW 2010 refreshers, tanker endorsements, and Marlins English preparation for Indonesian seafarers.">
     <meta property="og:url" content="https://www.ardsonmaritime.com/training">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1200&h=630">
+    <meta property="og:image" content="https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Training &amp; Certification — Ardson Maritime">
     <meta name="twitter:description" content="STCW 2010 refreshers, tanker endorsements, and Marlins English preparation for Indonesian seafarers.">
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1200&h=630">
+    <meta name="twitter:image" content="https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp">
 
     <!-- Geo / local discovery -->
     <meta name="geo.region" content="ID-JT">
@@ -35,12 +35,8 @@
     <meta name="geo.position" content="-7.3058;109.3654">
     <meta name="ICBM" content="-7.3058, 109.3654">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://images.unsplash.com">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/pages.css">
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/site.min.css?v=622990fc9d">
 
     <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -53,7 +49,7 @@
       "url": "https://www.ardsonmaritime.com",
       "description": "Indonesian maritime manning agency connecting STCW-verified seafarers with international shipowners. Free registration under MLC 2006.",
       "email": "ardsonmaritime@outlook.com",
-      "telephone": "+628****4485",
+      "telephone": "+6285211254485",
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "Purbalingga",
@@ -122,7 +118,7 @@
     <header id="site-header" class="site-header">
     <div class="container header-inner">
 
-        <a href="index.html" class="brand" aria-label="Ardson Maritime Career Center">
+        <a href="index.html" class="brand">
             <span class="brand__mark" aria-hidden="true" data-site-mark>A</span>
             <span class="brand__text">
                 <span class="brand__name" data-site-name>Ardson Maritime</span>
@@ -535,6 +531,7 @@
         </div>
 
         <form id="seafarer-form" class="modal__form" novalidate>
+                <input type="hidden" name="job_id" id="apply-job-id" value="">
             <div class="form-grid form-grid--2">
                 <div class="field">
                     <label for="seafarer-name">Full name <span class="req">*</span></label>
@@ -549,7 +546,7 @@
             <div class="form-grid form-grid--2">
                 <div class="field">
                     <label for="seafarer-phone">Phone / WhatsApp <span class="req">*</span></label>
-                    <input id="seafarer-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+62 812-3456-7890">
+                    <input id="seafarer-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+62 8xx xxxx xxxx">
                 </div>
                 <div class="field">
                     <label for="seafarer-rank">Applied rank <span class="req">*</span></label>
@@ -636,8 +633,8 @@
             </div>
 
             <label class="consent">
-                <input type="checkbox" required id="consent-check">
-                <span>I consent to Ardson Maritime processing my personal data for crew placement purposes, in line with Indonesia's Personal Data Protection Law.</span>
+                <input type="checkbox" required id="consent-check" name="consent" value="yes">
+                <span>I have read the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and consent to Ardson Maritime processing my personal data for crew placement purposes, in line with Indonesia's Personal Data Protection Law.</span>
             </label>
 
             <button type="submit" class="btn btn--primary btn--block">Submit registration</button>
@@ -718,12 +715,7 @@
 </div>
 
     <script>window.ARDSON_CONFIG = { apiBase: '/api/v1' };</script>
-    <script src="js/catalog.js" defer></script>
-    <script src="js/sanitize.js" defer></script>
-    <script src="js/fallback.js" defer></script>
-    <script src="js/site.js" defer></script>
-    <script src="js/pages.js" defer></script>
-    <script src="js/app.js" defer></script>
+    <script src="js/common.min.js?v=ac69877126" defer></script>
 </body>
 </html>
 

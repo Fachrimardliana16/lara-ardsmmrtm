@@ -34,12 +34,20 @@
                 Array.from(el.attributes).forEach((attr) => {
                     const name = attr.name.toLowerCase();
                     const value = attr.value.trim();
-                    if (name.startsWith('on') || name === 'style' || name === 'srcdoc') {
+                    if (name.startsWith('on') || name === 'style' || name === 'srcdoc' || name === 'id') {
                         el.removeAttribute(attr.name);
-                    } else if (URL_ATTRS.has(name) && /^\s*(javascript|data|vbscript):/i.test(value)) {
-                        el.removeAttribute(attr.name);
+                    } else if (URL_ATTRS.has(name)) {
+                        // Browsers strip control characters from schemes, so
+                        // check the compacted form (java\tscript: etc.).
+                        const compact = value.replace(/[\u0000- \u007F]+/g, '').toLowerCase();
+                        if (/^(javascript|data|vbscript):/.test(compact)) {
+                            el.removeAttribute(attr.name);
+                        }
                     }
                 });
+                if (el.tagName.toLowerCase() === 'a' && el.getAttribute('target') === '_blank') {
+                    el.setAttribute('rel', 'noopener noreferrer');
+                }
                 walk(el);
             });
         };

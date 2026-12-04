@@ -7,6 +7,7 @@ use Ardson\Backups;
 use Ardson\Cipher;
 use Ardson\Clock;
 use Ardson\Db;
+use Ardson\FormRules;
 use Ardson\Logger;
 use Ardson\Media;
 use Ardson\RateLimiter;
@@ -25,8 +26,11 @@ return static function ($router): void {
         ['key' => 'seafarers.view', 'label' => 'View seafarers'],
         ['key' => 'seafarers.manage', 'label' => 'Manage seafarers'],
         ['key' => 'requests.view', 'label' => 'View crew requests'],
+        ['key' => 'requests.manage', 'label' => 'Manage crew requests'],
         ['key' => 'contacts.view', 'label' => 'View messages'],
+        ['key' => 'contacts.manage', 'label' => 'Manage messages'],
         ['key' => 'newsletter.manage', 'label' => 'Manage newsletter'],
+        ['key' => 'insights.manage', 'label' => 'Manage articles'],
         ['key' => 'settings.manage', 'label' => 'Edit website settings'],
         ['key' => 'users.manage', 'label' => 'Manage users & roles'],
         ['key' => 'backup.manage', 'label' => 'Create and restore backups'],
@@ -38,21 +42,27 @@ return static function ($router): void {
     /* ---------------------------------------------------------------- */
 
     $router->post('/v1/admin/login', static function ($params, $request): void {
-        $bucket = 'admin-login';
         $window = 900;
-        $max = 8;
-        if (!RateLimiter::check($bucket, $request->ip(), $max, $window)) {
+        $ip = $request->ip();
+        $body = $request->body();
+        $email = strtolower(trim((string) ($body['user'] ?? '')));
+        $accountKey = $email !== '' ? hash('sha256', $email) : 'unknown';
+
+        // Atomic counters for both IP and account, consumed before authentication.
+        if (!RateLimiter::hit('admin-login', $ip, 8, $window)
+            || !RateLimiter::hit('admin-login-account', $accountKey, 5, $window)
+        ) {
+            Logger::record('warning', 'Sign-in rate limited', $email, 'IP ' . $ip);
             Response::fail('Too many sign-in attempts. Try again in 15 minutes.', 429);
         }
 
-        $body = $request->body();
         $rules = [
-            'user' => ['label' => 'Email or username', 'required' => true, 'maxLength' => 200],
+            'user' => ['label' => 'Email address', 'required' => true, 'maxLength' => 200],
             'password' => ['label' => 'Password', 'required' => true, 'maxLength' => 200],
         ];
         $errors = Validator::validate($rules, $body);
         if ($errors !== []) {
-            RateLimiter::add($bucket, $request->ip(), $window);
+            Logger::record('warning', 'Failed sign-in validation', $email, 'IP ' . $ip);
             Response::fail($errors[0], 422, ['errors' => $errors]);
         }
 
@@ -62,25 +72,159 @@ return static function ($router): void {
             (string) ($body['password'] ?? '')
         );
         if ($token === null) {
-            RateLimiter::add($bucket, $request->ip(), $window);
+            $agent = substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 200);
+            Logger::record('warning', 'Failed sign-in', $email, 'IP ' . $ip . ($agent !== '' ? ' · ' . $agent : ''));
             Response::fail('Invalid email or password.', 401);
         }
 
-        Logger::record('info', 'Signed in', 'admin console', 'Session token issued');
+        RateLimiter::clear('admin-login', $ip);
+        RateLimiter::clear('admin-login-account', $accountKey);
+        Logger::record('info', 'Signed in', $email, 'Session token issued');
 
         Response::ok([
             'message' => 'Signed in. Welcome back.',
             'data' => [
                 'token' => $token,
                 'user' => Auth::user(),
+                'profile' => Auth::userRecord(),
                 'expiresIn' => '12h',
             ],
         ]);
     });
 
+    $router->post('/v1/admin/password/reset', static function ($params, $request): void {
+        $body = $request->body();
+        $token = trim((string) ($body['token'] ?? ''));
+        $password = (string) ($body['password'] ?? '');
+        $confirm = (string) ($body['confirm_password'] ?? '');
+        if ($token === '' || $password === '' || $password !== $confirm) {
+            Response::fail('Enter the reset token and matching passwords.', 422);
+        }
+        $problem = Auth::passwordProblem($password);
+        if ($problem !== null) {
+            Response::fail($problem, 422);
+        }
+
+        $reset = Store::consumePasswordReset($token);
+        if ($reset === null) {
+            Response::fail('That reset link is invalid or has expired.', 422);
+        }
+        $user = Store::getUser((string) $reset['user_id']);
+        if ($user === null) {
+            Response::fail('The account no longer exists.', 422);
+        }
+
+        Store::updateUserPassword((string) $user['id'], Auth::hashPassword($password));
+        Store::updateUser((string) $user['id'], ['status' => 'active']);
+        Auth::revokeUserSessions((string) $user['id'], (string) $user['email']);
+        Logger::record('warning', 'Password reset completed', (string) $user['email'], 'one-time token consumed');
+        Response::ok(['message' => 'Password set. You can sign in now.']);
+    }, ['limit' => ['max' => 10, 'window' => 3600, 'bucket' => 'admin-password-reset']]);
+
+    $router->post('/v1/admin/users/{id}/reset-link', static function (array $params): void {
+        $user = Store::getUser($params['id']);
+        if ($user === null) {
+            Response::fail('User not found.', 404);
+        }
+        $token = Store::createPasswordReset((string) $user['id'], (string) $user['email']);
+        Logger::record('warning', 'Created password reset link', (string) $user['email'], 'expires in 60 minutes');
+        Response::ok([
+            'message' => 'One-time reset link created. Deliver it securely; it expires in 60 minutes.',
+            'data' => [
+                'token' => $token,
+                'path' => '/admin/reset?token=' . rawurlencode($token),
+                'expires_in' => 3600,
+            ],
+        ], 201);
+    }, $auth);
+
     $router->post('/v1/admin/logout', static function (): void {
         Auth::logout();
         Response::ok(['message' => 'Signed out.']);
+    }, $auth);
+
+    $router->get('/v1/admin/profile', static function (): void {
+        $profile = Auth::userRecord();
+        if ($profile === null) {
+            Response::fail('Profile not found.', 404);
+        }
+        Response::ok(['data' => $profile]);
+    }, $auth);
+
+    $router->patch('/v1/admin/profile', static function ($params, $request): void {
+        $body = $request->body();
+        $profile = Auth::userRecord();
+        if ($profile === null) {
+            Response::fail('Profile not found.', 404);
+        }
+        $raw = Store::getUserAuthByEmail((string) $profile['email']);
+        if ($raw === null) {
+            Response::fail('Profile not found.', 404);
+        }
+
+        $name = array_key_exists('name', $body) ? trim((string) $body['name']) : null;
+        $email = array_key_exists('email', $body) ? strtolower(trim((string) $body['email'])) : null;
+        $currentPassword = array_key_exists('current_password', $body) ? (string) $body['current_password'] : '';
+        $newPassword = array_key_exists('new_password', $body) ? (string) $body['new_password'] : '';
+        $confirmPassword = array_key_exists('confirm_password', $body) ? (string) $body['confirm_password'] : null;
+
+        if ($name !== null && ($name === '' || strlen($name) < 2 || strlen($name) > 120)) {
+            Response::fail('Enter a name between 2 and 120 characters.', 422);
+        }
+        if ($email !== null && !preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email)) {
+            Response::fail('Enter a valid email address.', 422);
+        }
+        if ($email !== null && $email !== strtolower((string) $profile['email'])) {
+            $other = Store::getUserByEmail($email);
+            if ($other !== null && $other['id'] !== $profile['id']) {
+                Response::fail('Another user already uses that email.', 409);
+            }
+        }
+
+        $passwordChanged = false;
+        if ($newPassword !== '' || $confirmPassword !== null) {
+            $problem = Auth::passwordProblem($newPassword);
+            if ($problem !== null) {
+                Response::fail($problem, 422);
+            }
+            if ($confirmPassword !== null && $newPassword !== $confirmPassword) {
+                Response::fail('The new password confirmation does not match.', 422);
+            }
+            if ($currentPassword === '' || !Auth::verifyPasswordForUser($raw, $currentPassword, \Ardson\App::config())) {
+                Response::fail('Current password is incorrect.', 422);
+            }
+            $passwordChanged = true;
+        }
+
+        if ($name !== null || $email !== null) {
+            $patch = [];
+            if ($name !== null) $patch['name'] = $name;
+            if ($email !== null) $patch['email'] = $email;
+            $updated = Store::updateUser((string) $profile['id'], $patch);
+            if ($updated === null) {
+                Response::fail('Profile not found.', 404);
+            }
+            if ($email !== null && $email !== strtolower((string) $profile['email'])) {
+                Auth::updateSessionEmail((string) $profile['id'], (string) $profile['email'], $email);
+            }
+        }
+
+        if ($passwordChanged) {
+            Store::updateUserPassword((string) $profile['id'], Auth::hashPassword($newPassword));
+            Auth::revokeOtherSessions((string) $profile['id'], $email ?? (string) $profile['email']);
+        }
+
+        Logger::record(
+            'info',
+            $passwordChanged ? 'Changed password' : 'Updated profile',
+            (string) $profile['email'],
+            implode(', ', array_keys($body))
+        );
+
+        Response::ok([
+            'message' => $passwordChanged ? 'Profile and password updated.' : 'Profile updated.',
+            'data' => Auth::userRecord(),
+        ]);
     }, $auth);
 
     /* ---------------------------------------------------------------- */
@@ -99,11 +243,13 @@ return static function ($router): void {
             'users' => (int) Db::value('SELECT COUNT(*) FROM `admin_users`'),
             'errors' => (int) Db::value("SELECT COUNT(*) FROM `logs` WHERE `level` = 'error'"),
             'insights' => (int) Db::value("SELECT COUNT(*) FROM `insights` WHERE `status` = 'published'"),
+            'newSeafarers' => (int) Db::value("SELECT COUNT(*) FROM `seafarers` WHERE `status` = 'new'"),
+            'newRequests' => (int) Db::value("SELECT COUNT(*) FROM `crew_requests` WHERE `status` IN ('new','emergency')"),
+            'pendingJobs' => (int) Db::value("SELECT COUNT(*) FROM `jobs` WHERE `status` = 'pending'"),
         ];
 
-        $seafarers = array_slice(Store::listSeafarers(), -5);
         $recentSeafarers = [];
-        foreach (array_reverse($seafarers) as $record) {
+        foreach (Store::listSeafarersNewest(5) as $record) {
             $recentSeafarers[] = [
                 'reference' => $record['reference'],
                 'name' => $record['name'],
@@ -112,9 +258,8 @@ return static function ($router): void {
             ];
         }
 
-        $requests = array_slice(Store::listCrewRequests(), -5);
         $recentRequests = [];
-        foreach (array_reverse($requests) as $record) {
+        foreach (Store::listCrewRequestsNewest(5) as $record) {
             $recentRequests[] = [
                 'reference' => $record['reference'],
                 'company' => $record['company_name'],
@@ -124,9 +269,8 @@ return static function ($router): void {
             ];
         }
 
-        $jobs = array_slice(Store::listAllJobs(), -5);
         $recentJobs = [];
-        foreach (array_reverse($jobs) as $job) {
+        foreach (Store::listAllJobsNewest(5) as $job) {
             $recentJobs[] = [
                 'id' => $job['id'],
                 'title' => $job['title'],
@@ -135,12 +279,88 @@ return static function ($router): void {
             ];
         }
 
+        $newSeafarerItems = [];
+        foreach (Db::all(
+            "SELECT `id`, `reference`, `name`, `applied_rank`, `created_at`
+             FROM `seafarers` WHERE `status` = 'new'
+             ORDER BY `created_at` DESC, `sort_order` DESC LIMIT 5"
+        ) as $row) {
+            $newSeafarerItems[] = [
+                'id' => (string) $row['id'],
+                'reference' => (string) $row['reference'],
+                'name' => (string) $row['name'],
+                'rank' => (string) $row['applied_rank'],
+                'created_at' => (string) $row['created_at'],
+            ];
+        }
+
+        $newRequestItems = [];
+        foreach (Db::all(
+            "SELECT `id`, `reference`, `company_name`, `vessel_type`, `status`, `created_at`
+             FROM `crew_requests` WHERE `status` IN ('new','emergency')
+             ORDER BY `created_at` DESC, `sort_order` DESC LIMIT 5"
+        ) as $row) {
+            $newRequestItems[] = [
+                'id' => (string) $row['id'],
+                'reference' => (string) $row['reference'],
+                'company' => (string) $row['company_name'],
+                'vessel' => (string) $row['vessel_type'],
+                'status' => (string) $row['status'],
+                'created_at' => (string) $row['created_at'],
+            ];
+        }
+
+        $userId = (string) (Auth::userId() ?? '');
+        $unseenSeafarers = (int) Db::value(
+            "SELECT COUNT(*) FROM `seafarers` WHERE `status` = 'new' AND (`id` NOT IN ("
+            . "SELECT `item_id` FROM `notification_seen` WHERE `user_id` = ? AND `item_type` = 'seafarer'))",
+            [$userId]
+        );
+        $unseenRequests = (int) Db::value(
+            "SELECT COUNT(*) FROM `crew_requests` WHERE `status` IN ('new','emergency') AND (`id` NOT IN ("
+            . "SELECT `item_id` FROM `notification_seen` WHERE `user_id` = ? AND `item_type` = 'request'))",
+            [$userId]
+        );
+
         Response::ok(['data' => [
             'stats' => $stats,
             'recentSeafarers' => $recentSeafarers,
             'recentRequests' => $recentRequests,
             'recentJobs' => $recentJobs,
+            'newSeafarerItems' => $newSeafarerItems,
+            'newRequestItems' => $newRequestItems,
+            'unseenSeafarers' => $unseenSeafarers,
+            'unseenRequests' => $unseenRequests,
         ]]);
+    }, $auth);
+
+    $router->post('/v1/admin/notifications/seen', static function ($params, $request): void {
+        $userId = (string) (Auth::userId() ?? '');
+        if ($userId === '') {
+            Response::fail('Authentication required.', 401);
+        }
+        $body = $request->body();
+        $groups = [
+            'seafarer' => array_values(array_filter((array) ($body['seafarers'] ?? []), 'is_string')),
+            'request' => array_values(array_filter((array) ($body['requests'] ?? []), 'is_string')),
+        ];
+        foreach ($groups as $type => $ids) {
+            foreach (array_slice($ids, 0, 200) as $id) {
+                $exists = (int) Db::value(
+                    'SELECT COUNT(*) FROM `notification_seen` WHERE `user_id` = ? AND `item_type` = ? AND `item_id` = ?',
+                    [$userId, $type, $id]
+                );
+                if ($exists === 0) {
+                    Db::insert('notification_seen', [
+                        'user_id' => $userId,
+                        'item_type' => $type,
+                        'item_id' => $id,
+                        'seen_at' => \Ardson\Clock::isoNow(),
+                    ]);
+                }
+            }
+        }
+        Response::ok(['message' => 'Notifications marked as seen.']);
     }, $auth);
 
     /* ---------------------------------------------------------------- */
@@ -153,7 +373,14 @@ return static function ($router): void {
         'vessel_type' => [
             'label' => 'Vessel type',
             'required' => true,
-            'enum' => ['Container', 'Tanker', 'Bulk', 'LNG', 'Offshore', 'Cruise'],
+            'enum' => [
+                'Container Vessel', 'Bulk Carrier', 'General Cargo',
+                'Oil / Product Tanker', 'Chemical Tanker', 'LNG / LPG Carrier',
+                'Offshore Vessel', 'Tugboat', 'Supply Vessel (PSV / AHTS)',
+                'Passenger / Cruise Ship', 'Ferry / Ro-Ro', 'Yacht',
+                'Fishing Vessel', 'Other Vessel',
+                'Container', 'Tanker', 'Bulk', 'LNG', 'Offshore', 'Cruise',
+            ],
         ],
         'principal' => ['label' => 'Principal', 'required' => true, 'minLength' => 3, 'maxLength' => 140],
         'vessel_name' => ['label' => 'Vessel name', 'maxLength' => 80],
@@ -163,7 +390,8 @@ return static function ($router): void {
         'salary_min' => ['label' => 'Minimum salary', 'type' => 'number', 'min' => 0],
         'salary_max' => ['label' => 'Maximum salary', 'type' => 'number', 'min' => 0],
         'salary_currency' => ['label' => 'Salary currency', 'maxLength' => 8],
-        'status' => ['label' => 'Status', 'enum' => ['open', 'closed', 'filled']],
+        'image' => ['label' => 'Vacancy photo', 'maxLength' => 255],
+        'status' => ['label' => 'Status', 'enum' => ['open', 'closed', 'filled', 'pending']],
     ];
 
     $jobPatchRules = array_map(static function (array $rule): array {
@@ -172,16 +400,17 @@ return static function ($router): void {
     }, $jobRules);
 
     $router->get('/v1/admin/jobs', static function ($params, $request): void {
-        $jobs = Store::listAllJobs();
+        $jobs = Store::listAllJobsNewest();
         $status = strtolower((string) $request->query('status', ''));
         $category = strtolower((string) $request->query('category', ''));
-        if (in_array($status, ['open', 'closed', 'filled'], true)) {
+        if (in_array($status, ['open', 'closed', 'filled', 'pending'], true)) {
             $jobs = array_values(array_filter($jobs, static fn(array $job): bool => $job['status'] === $status));
         }
         if (in_array($category, ['deck', 'engine', 'hotel'], true)) {
             $jobs = array_values(array_filter($jobs, static fn(array $job): bool => $job['category'] === $category));
         }
-        Response::ok(['count' => count($jobs), 'data' => $jobs]);
+        $page = \Ardson\Paginate::rows($jobs, $request);
+        Response::ok(['count' => count($page['rows']), 'total' => $page['total'], 'data' => $page['rows']]);
     }, $auth);
 
     $router->get('/v1/admin/jobs/{id}', static function (array $params): void {
@@ -196,6 +425,7 @@ return static function ($router): void {
         $body = $request->body();
         Validator::check($jobRules, $body);
         $job = Store::createJob($body);
+        Logger::record('info', 'Created vacancy', (string) $job['id'], (string) $job['title']);
         Response::ok([
             'message' => 'Vacancy "' . $job['title'] . '" published.',
             'data' => $job,
@@ -204,18 +434,28 @@ return static function ($router): void {
 
     $router->patch('/v1/admin/jobs/{id}', static function (array $params, $request) use ($jobPatchRules): void {
         $body = $request->body();
+        $before = Store::getJob($params['id']);
+        if ($before === null) {
+            Response::fail('Vacancy not found.', 404);
+        }
         Validator::check($jobPatchRules, $body);
+        if (($body['status'] ?? '') === 'open' && $before['status'] === 'pending') {
+            $body['posted_at'] = Clock::isoNow();
+        }
         $job = Store::updateJob($params['id'], $body);
         if ($job === null) {
             Response::fail('Vacancy not found.', 404);
         }
+        Logger::change('Updated vacancy', (string) $job['id'], $before, $job);
         Response::ok(['message' => 'Vacancy updated.', 'data' => $job]);
     }, $auth);
 
     $router->delete('/v1/admin/jobs/{id}', static function (array $params): void {
-        if (!Store::deleteJob($params['id'])) {
+        $before = Store::getJob($params['id']);
+        if ($before === null || !Store::deleteJob($params['id'])) {
             Response::fail('Vacancy not found.', 404);
         }
+        Logger::record('warning', 'Deleted vacancy', (string) $before['id'], (string) $before['title']);
         Response::ok(['message' => 'Vacancy removed.']);
     }, $auth);
 
@@ -230,7 +470,8 @@ return static function ($router): void {
             $opts['status'] = $status;
         }
         $articles = Store::listInsights($opts);
-        Response::ok(['count' => count($articles), 'data' => $articles]);
+        $page = \Ardson\Paginate::rows($articles, $request);
+        Response::ok(['count' => count($page['rows']), 'total' => $page['total'], 'data' => $page['rows']]);
     }, $auth);
 
     $router->get('/v1/admin/insights/{id}', static function (array $params): void {
@@ -246,6 +487,15 @@ return static function ($router): void {
         if (!isset($body['title']) || trim((string) $body['title']) === '') {
             Response::fail('Title is required.', 400);
         }
+        if (strlen((string) $body['title']) > 200) {
+            Response::fail('Title must be at most 200 characters.', 422);
+        }
+        if (array_key_exists('status', $body) && !in_array((string) $body['status'], ['draft', 'published'], true)) {
+            Response::fail('Status must be draft or published.', 422);
+        }
+        if (array_key_exists('slug', $body) && Store::slugify((string) $body['slug']) === '') {
+            Response::fail('Enter a valid slug.', 422);
+        }
         $article = Store::createInsight($body);
         if ($article === null) {
             Response::fail('An article with that slug already exists.', 409);
@@ -259,15 +509,28 @@ return static function ($router): void {
 
     $router->patch('/v1/admin/insights/{id}', static function (array $params, $request): void {
         $body = $request->body();
+        $before = Store::getInsight($params['id']);
+        if ($before === null) {
+            Response::fail('Article not found.', 404);
+        }
+        if (array_key_exists('status', $body) && !in_array((string) $body['status'], ['draft', 'published'], true)) {
+            Response::fail('Status must be draft or published.', 422);
+        }
+        if (array_key_exists('title', $body) && (trim((string) $body['title']) === '' || strlen((string) $body['title']) > 200)) {
+            Response::fail('Enter a title between 1 and 200 characters.', 422);
+        }
         try {
             $article = Store::updateInsight($params['id'], $body);
         } catch (\DomainException $e) {
-            Response::fail('Another article already uses that slug.', 409);
+            $message = $e->getMessage() === 'slug-empty'
+                ? 'Enter a slug for this article.'
+                : 'Another article already uses that slug.';
+            Response::fail($message, $e->getMessage() === 'slug-empty' ? 422 : 409);
         }
         if ($article === null) {
             Response::fail('Article not found.', 404);
         }
-        Logger::record('info', 'Updated article', (string) $article['slug'], implode(', ', array_keys($body)));
+        Logger::change('Updated article', (string) $article['slug'], $before, $article);
         Response::ok(['message' => 'Article updated.', 'data' => $article]);
     }, $auth);
 
@@ -286,7 +549,7 @@ return static function ($router): void {
     /* ---------------------------------------------------------------- */
 
     $router->get('/v1/admin/seafarers', static function ($params, $request): void {
-        $records = array_reverse(Store::listSeafarers());
+        $records = Store::listSeafarersNewest();
         $rank = strtolower((string) $request->query('rank', ''));
         if ($rank !== '') {
             $records = array_values(array_filter(
@@ -294,7 +557,36 @@ return static function ($router): void {
                 static fn(array $record): bool => strpos(strtolower($record['applied_rank']), $rank) !== false
             ));
         }
-        Response::ok(['count' => count($records), 'data' => $records]);
+        $page = \Ardson\Paginate::rows($records, $request);
+        Response::ok(['count' => count($page['rows']), 'total' => $page['total'], 'data' => $page['rows']]);
+    }, $auth);
+
+    $router->post('/v1/admin/seafarers', static function ($params, $request): void {
+        $body = $request->body();
+        $rules = FormRules::seafarerRegistration();
+        $rules['status'] = ['label' => 'Status', 'enum' => ['new', 'screening', 'verified', 'rejected', 'proposed']];
+        $rules['notes'] = ['label' => 'Notes', 'maxLength' => 2000];
+        Validator::check($rules, $body);
+
+        $record = Store::createSeafarer($body);
+        $status = (string) (($body['status'] ?? '') ?: 'new');
+        $notes = array_key_exists('notes', $body) && is_string($body['notes']) ? trim($body['notes']) : null;
+        if ($notes === '') {
+            $notes = null;
+        }
+        if ($status !== 'new') {
+            $record = Store::updateSeafarerStatus(
+                (string) $record['id'],
+                $status,
+                $notes,
+                Auth::user() ?? 'system'
+            ) ?? $record;
+        } elseif ($notes !== null) {
+            $record = Store::updateSeafarerNotes((string) $record['id'], $notes) ?? $record;
+        }
+
+        Logger::record('info', 'Created seafarer', (string) $record['reference'], (string) $record['name']);
+        Response::ok(['message' => 'Seafarer created.', 'data' => $record], 201);
     }, $auth);
 
     $router->patch('/v1/admin/seafarers/{id}', static function (array $params, $request): void {
@@ -309,6 +601,10 @@ return static function ($router): void {
         ];
         Validator::check($rules, $body);
 
+        $before = Store::getSeafarer($params['id']);
+        if ($before === null) {
+            Response::fail('Seafarer not found.', 404);
+        }
         $notes = array_key_exists('notes', $body) && is_string($body['notes']) ? $body['notes'] : null;
         $record = Store::updateSeafarerStatus(
             $params['id'],
@@ -320,12 +616,7 @@ return static function ($router): void {
             Response::fail('Seafarer not found.', 404);
         }
 
-        Logger::record(
-            'info',
-            'Seafarer status → ' . $record['status'],
-            (string) $record['reference'],
-            (string) ($record['notes'] ?? '')
-        );
+        Logger::change('Seafarer status → ' . $record['status'], (string) $record['reference'], $before, $record);
 
         Response::ok(['message' => 'Seafarer updated.', 'data' => $record]);
     }, $auth);
@@ -383,9 +674,34 @@ return static function ($router): void {
 
     $crewStatuses = ['new', 'emergency', 'contacted', 'shortlisting', 'proposed', 'fulfilled', 'closed'];
 
-    $router->get('/v1/admin/crew-requests', static function (): void {
-        $records = array_reverse(Store::listCrewRequests());
-        Response::ok(['count' => count($records), 'data' => $records]);
+    $router->get('/v1/admin/crew-requests', static function ($params, $request): void {
+        $records = Store::listCrewRequestsNewest();
+        $page = \Ardson\Paginate::rows($records, $request);
+        Response::ok(['count' => count($page['rows']), 'total' => $page['total'], 'data' => $page['rows']]);
+    }, $auth);
+
+    $router->post('/v1/admin/crew-requests', static function ($params, $request) use ($crewStatuses): void {
+        $body = $request->body();
+        $rules = FormRules::crewRequest();
+        $rules['status'] = [
+            'label' => 'Status',
+            'enum' => ['new', 'contacted', 'shortlisting', 'proposed', 'fulfilled', 'closed'],
+        ];
+        $rules['notes'] = ['label' => 'Notes', 'maxLength' => 2000];
+        Validator::check($rules, $body);
+
+        $record = Store::createCrewRequest($body);
+        $status = (string) (($body['status'] ?? '') ?: 'new');
+        $notes = array_key_exists('notes', $body) && is_string($body['notes']) ? $body['notes'] : null;
+        if ($status !== 'new' || $notes !== null) {
+            $record = Store::updateCrewRequest((string) $record['id'], [
+                'status' => $status,
+                'notes' => $notes,
+            ]) ?? $record;
+        }
+
+        Logger::record('info', 'Created crew request', (string) $record['reference'], (string) $record['company_name']);
+        Response::ok(['message' => 'Crew request created.', 'data' => $record], 201);
     }, $auth);
 
     $router->patch('/v1/admin/crew-requests/{id}', static function (array $params, $request) use ($crewStatuses): void {
@@ -393,11 +709,15 @@ return static function ($router): void {
         if (array_key_exists('status', $body) && !in_array((string) $body['status'], $crewStatuses, true)) {
             Response::fail('Unknown crew request status.', 400);
         }
+        $before = Store::getCrewRequest($params['id']);
+        if ($before === null) {
+            Response::fail('Crew request not found.', 404);
+        }
         $record = Store::updateCrewRequest($params['id'], $body);
         if ($record === null) {
             Response::fail('Crew request not found.', 404);
         }
-        Logger::record('info', 'Updated crew request', (string) $record['reference'], implode(', ', array_keys($body)));
+        Logger::change('Updated crew request', (string) $record['reference'], $before, $record);
         Response::ok(['data' => $record]);
     }, $auth);
 
@@ -407,9 +727,10 @@ return static function ($router): void {
 
     $contactStatuses = ['unread', 'read', 'replied', 'archived'];
 
-    $router->get('/v1/admin/contacts', static function (): void {
+    $router->get('/v1/admin/contacts', static function ($params, $request): void {
         $records = Store::listContacts();
-        Response::ok(['count' => count($records), 'data' => $records]);
+        $page = \Ardson\Paginate::rows($records, $request);
+        Response::ok(['count' => count($page['rows']), 'total' => $page['total'], 'data' => $page['rows']]);
     }, $auth);
 
     $router->patch('/v1/admin/contacts/{id}/read', static function (array $params): void {
@@ -425,11 +746,15 @@ return static function ($router): void {
         if (array_key_exists('status', $body) && !in_array((string) $body['status'], $contactStatuses, true)) {
             Response::fail('Unknown message status.', 400);
         }
+        $before = Db::one('SELECT * FROM `contacts` WHERE `id` = ?', [$params['id']]);
+        if ($before === null) {
+            Response::fail('Message not found.', 404);
+        }
         $record = Store::updateContact($params['id'], $body);
         if ($record === null) {
             Response::fail('Message not found.', 404);
         }
-        Logger::record('info', 'Updated message', (string) $record['email'], implode(', ', array_keys($body)));
+        Logger::change('Updated message', (string) $record['email'], $before, $record);
         Response::ok(['data' => $record]);
     }, $auth);
 
@@ -437,9 +762,10 @@ return static function ($router): void {
     /* Newsletter                                                        */
     /* ---------------------------------------------------------------- */
 
-    $router->get('/v1/admin/subscribers', static function (): void {
+    $router->get('/v1/admin/subscribers', static function ($params, $request): void {
         $subscribers = Store::listSubscribers();
-        Response::ok(['count' => count($subscribers), 'data' => $subscribers]);
+        $page = \Ardson\Paginate::rows($subscribers, $request);
+        Response::ok(['count' => count($page['rows']), 'total' => $page['total'], 'data' => $page['rows']]);
     }, $auth);
 
     /* ---------------------------------------------------------------- */
@@ -458,16 +784,17 @@ return static function ($router): void {
             Response::fail('Unknown settings section.', 400);
         }
         $body = $request->body();
+        $before = Settings::get();
         $settings = Settings::update($section, $body);
         if ($settings === null) {
             Response::fail('Unknown settings section.', 400);
         }
 
-        Logger::record(
-            'info',
+        Logger::change(
             'Updated ' . $section . ' settings',
             'website settings',
-            implode(', ', array_keys($body))
+            $before[$section] ?? null,
+            $settings[$section] ?? null
         );
 
         $message = $section === 'site'
@@ -510,6 +837,9 @@ return static function ($router): void {
     $router->post('/v1/admin/hero-slides', static function ($params, $request): void {
         $body = $request->body();
         $slides = Settings::slides();
+        if (count($slides) >= 5) {
+            Response::fail('The hero supports at most five slides.', 422);
+        }
 
         $existing = [];
         foreach ($slides as $slide) {
@@ -620,9 +950,10 @@ return static function ($router): void {
     /* Admin users                                                       */
     /* ---------------------------------------------------------------- */
 
-    $router->get('/v1/admin/users', static function (): void {
+    $router->get('/v1/admin/users', static function ($params, $request): void {
         $users = Store::listUsers();
-        Response::ok(['count' => count($users), 'data' => $users]);
+        $page = \Ardson\Paginate::rows($users, $request);
+        Response::ok(['count' => count($page['rows']), 'total' => $page['total'], 'data' => $page['rows']]);
     }, $auth);
 
     $router->post('/v1/admin/users', static function ($params, $request): void {
@@ -644,15 +975,50 @@ return static function ($router): void {
             Response::fail('Unknown role.', 400);
         }
 
-        $user = Store::createUser(['name' => $name, 'email' => $email, 'role' => $role]);
-        Logger::record('info', 'Invited user', $email, '');
-        Response::ok(['message' => 'Invitation sent to ' . $email . '.', 'data' => $user], 201);
+        $password = array_key_exists('password', $body) ? (string) $body['password'] : '';
+        $statusInput = array_key_exists('status', $body) ? (string) $body['status'] : '';
+        $statuses = ['invited', 'active', 'suspended'];
+        if ($statusInput !== '' && !in_array($statusInput, $statuses, true)) {
+            Response::fail('Unknown user status.', 400);
+        }
+        if ($password !== '') {
+            $problem = Auth::passwordProblem($password);
+            if ($problem !== null) {
+                Response::fail($problem, 422);
+            }
+        }
+        $status = $statusInput !== '' ? $statusInput : ($password !== '' ? 'active' : 'invited');
+        if ($status === 'active' && $password === '') {
+            Response::fail('Set a password before activating this user.', 422);
+        }
+
+        $user = Store::createUser([
+            'name' => $name,
+            'email' => $email,
+            'role' => $role,
+            'status' => $status,
+            'password_hash' => $password !== '' ? Auth::hashPassword($password) : null,
+        ]);
+        Logger::record('info', 'Added user', $email, $password !== '' ? 'with password' : 'without password');
+        Response::ok(['message' => 'User added.', 'data' => $user], 201);
     }, $auth);
 
     $router->patch('/v1/admin/users/{id}', static function (array $params, $request): void {
         $body = $request->body();
+        $target = Store::getUser($params['id']);
+        if ($target === null) {
+            Response::fail('User not found.', 404);
+        }
+
+        if (array_key_exists('name', $body) && trim((string) $body['name']) === '') {
+            Response::fail('Name cannot be empty.', 422);
+        }
+        $email = null;
         if (array_key_exists('email', $body)) {
             $email = strtolower(trim((string) $body['email']));
+            if ($email === '' || !preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email)) {
+                Response::fail('Enter a valid email address.', 422);
+            }
             $other = Store::getUserByEmail($email);
             if ($other !== null && $other['id'] !== $params['id']) {
                 Response::fail('Another user already uses that email.', 409);
@@ -661,12 +1027,74 @@ return static function ($router): void {
         if (array_key_exists('role', $body) && Store::getRoleBySlug((string) $body['role']) === null) {
             Response::fail('Unknown role.', 400);
         }
-
-        $user = Store::updateUser($params['id'], $body);
-        if ($user === null) {
-            Response::fail('User not found.', 404);
+        $statusInput = array_key_exists('status', $body) ? (string) $body['status'] : '';
+        if ($statusInput !== '' && !in_array($statusInput, ['invited', 'active', 'suspended'], true)) {
+            Response::fail('Unknown user status.', 400);
         }
-        Logger::record('info', 'Updated user', $user['email'], implode(', ', array_keys($body)));
+
+        $newRole = array_key_exists('role', $body) ? (string) $body['role'] : (string) $target['role'];
+        $newStatus = $statusInput !== '' ? $statusInput : (string) $target['status'];
+        $losesSuperAdmin = $target['status'] === 'active'
+            && $target['role'] === 'super_admin'
+            && ($newStatus !== 'active' || $newRole !== 'super_admin');
+        $isSelf = Auth::userId() === $params['id'];
+        if ($isSelf && $newStatus !== 'active') {
+            Response::fail('You cannot deactivate your own account.', 400);
+        }
+
+        $password = array_key_exists('password', $body) ? (string) $body['password'] : '';
+        if ($password !== '') {
+            $problem = Auth::passwordProblem($password);
+            if ($problem !== null) {
+                Response::fail($problem, 422);
+            }
+        }
+        if ($statusInput === 'active' && $password === '' && empty($target['has_password'])) {
+            Response::fail('Set a password before activating this user.', 422);
+        }
+
+        $patch = [];
+        if (array_key_exists('name', $body)) $patch['name'] = (string) $body['name'];
+        if ($email !== null) $patch['email'] = $email;
+        if (array_key_exists('role', $body)) $patch['role'] = $newRole;
+        if ($statusInput !== '') $patch['status'] = $statusInput;
+
+        try {
+            $user = Db::transaction(static function () use ($params, $patch, $losesSuperAdmin, $password): array {
+                $updated = Store::updateUser($params['id'], $patch);
+                if ($updated === null) {
+                    throw new \RuntimeException('User not found.');
+                }
+                if ($losesSuperAdmin) {
+                    $usable = (int) Db::value(
+                        "SELECT COUNT(*) FROM `admin_users` WHERE `role` = 'super_admin' AND `status` = 'active'"
+                        . " AND `password_hash` IS NOT NULL AND `password_hash` <> ''"
+                    );
+                    if ($usable === 0) {
+                        throw new \RuntimeException('At least one active super admin with a password must remain.');
+                    }
+                }
+                return $updated;
+            });
+        } catch (\RuntimeException $e) {
+            Response::fail($e->getMessage(), 400);
+        }
+
+        if ($email !== null && $email !== strtolower((string) $target['email'])) {
+            Auth::updateSessionEmail($params['id'], (string) $target['email'], $email);
+        }
+        if ($password !== '') {
+            Store::updateUserPassword($params['id'], Auth::hashPassword($password));
+        }
+        if ($password !== '' || $newStatus !== 'active') {
+            if ($isSelf && $password !== '') {
+                Auth::revokeOtherSessions($params['id'], (string) $user['email']);
+            } else {
+                Auth::revokeUserSessions($params['id'], (string) $user['email']);
+            }
+        }
+
+        Logger::change('Updated user', (string) $user['email'], $target, $user);
         Response::ok(['message' => 'User updated.', 'data' => $user]);
     }, $auth);
 
@@ -675,11 +1103,37 @@ return static function ($router): void {
         if ($user === null) {
             Response::fail('User not found.', 404);
         }
+        if (Auth::userId() === $params['id']) {
+            Response::fail('You cannot remove your own account.', 400);
+        }
         $adminUser = (string) (\Ardson\App::cfg('admin.user', 'admin@ardsonmaritime.com'));
         if ($user['email'] === $adminUser) {
             Response::fail('The primary administrator cannot be removed.', 400);
         }
-        Store::deleteUser($params['id']);
+        $deleted = false;
+        try {
+            Db::transaction(static function () use ($params, $user, &$deleted): void {
+                if (!Store::deleteUser($params['id'])) {
+                    throw new \RuntimeException('User not found.');
+                }
+                $deleted = true;
+                if ($user['status'] === 'active' && $user['role'] === 'super_admin') {
+                    $usable = (int) Db::value(
+                        "SELECT COUNT(*) FROM `admin_users` WHERE `role` = 'super_admin' AND `status` = 'active'"
+                        . " AND `password_hash` IS NOT NULL AND `password_hash` <> ''"
+                    );
+                    if ($usable === 0) {
+                        throw new \RuntimeException('At least one active super admin with a password must remain.');
+                    }
+                }
+            });
+        } catch (\RuntimeException $e) {
+            Response::fail($e->getMessage(), 400);
+        }
+        if (!$deleted) {
+            Response::fail('User not found.', 404);
+        }
+        Auth::revokeUserSessions($params['id'], (string) $user['email']);
         Logger::record('warning', 'Removed user', $user['email'], '');
         Response::ok(['message' => 'User removed.']);
     }, $auth);
@@ -688,9 +1142,10 @@ return static function ($router): void {
     /* Roles                                                             */
     /* ---------------------------------------------------------------- */
 
-    $router->get('/v1/admin/roles', static function () use ($permissions): void {
+    $router->get('/v1/admin/roles', static function ($params, $request) use ($permissions): void {
         $roles = Store::listRoles();
-        Response::ok(['count' => count($roles), 'data' => $roles, 'permissions' => $permissions]);
+        $page = \Ardson\Paginate::rows($roles, $request);
+        Response::ok(['count' => count($page['rows']), 'total' => $page['total'], 'data' => $page['rows'], 'permissions' => $permissions]);
     }, $auth);
 
     $router->post('/v1/admin/roles', static function ($params, $request): void {
@@ -699,8 +1154,9 @@ return static function ($router): void {
         if ($name === '') {
             Response::fail('Role name is required.', 400);
         }
+        $slug = Store::roleSlug($name);
         foreach (Store::listRoles() as $role) {
-            if (strcasecmp($role['name'], $name) === 0) {
+            if (strcasecmp($role['name'], $name) === 0 || $role['slug'] === $slug) {
                 Response::fail('A role with that name already exists.', 409);
             }
         }
@@ -717,8 +1173,20 @@ return static function ($router): void {
         if (!empty($existing['locked'])) {
             Response::fail('The Super Admin role is locked and cannot be edited.', 400);
         }
-        $role = Store::updateRole($params['id'], $request->body());
-        Logger::record('info', 'Updated role', $role['name'], implode(', ', array_keys($request->body())));
+        $body = $request->body();
+        if (array_key_exists('name', $body)) {
+            $name = trim((string) $body['name']);
+            if ($name === '') {
+                Response::fail('Role name is required.', 422);
+            }
+            foreach (Store::listRoles() as $role) {
+                if ($role['id'] !== $params['id'] && strcasecmp($role['name'], $name) === 0) {
+                    Response::fail('A role with that name already exists.', 409);
+                }
+            }
+        }
+        $role = Store::updateRole($params['id'], $body);
+        Logger::change('Updated role', (string) $role['name'], $existing, $role);
         Response::ok(['message' => 'Role updated.', 'data' => $role]);
     }, $auth);
 
@@ -774,7 +1242,8 @@ return static function ($router): void {
             'error' => (int) Db::value("SELECT COUNT(*) FROM `logs` WHERE `level` = 'error'"),
         ];
 
-        Response::ok(['count' => count($data), 'data' => $data, 'summary' => $summary]);
+        $page = \Ardson\Paginate::rows($data, $request);
+        Response::ok(['count' => count($page['rows']), 'total' => $page['total'], 'data' => $page['rows'], 'summary' => $summary]);
     }, $auth);
 
     $router->delete('/v1/admin/logs', static function ($params, $request) use ($logLevels): void {
@@ -787,6 +1256,7 @@ return static function ($router): void {
         } else {
             $removed = Db::delete('logs', '`level` = ?', [$level]);
         }
+        Logger::clearFile();
         Logger::record('warning', 'Cleared logs', $level, $removed . ' entries removed');
 
         $noun = $removed === 1 ? 'entry' : 'entries';
@@ -800,9 +1270,10 @@ return static function ($router): void {
     /* Backups                                                           */
     /* ---------------------------------------------------------------- */
 
-    $router->get('/v1/admin/backups', static function (): void {
+    $router->get('/v1/admin/backups', static function ($params, $request): void {
         $backups = Backups::list();
-        Response::ok(['count' => count($backups), 'data' => $backups]);
+        $page = \Ardson\Paginate::rows($backups, $request);
+        Response::ok(['count' => count($page['rows']), 'total' => $page['total'], 'data' => $page['rows']]);
     }, $auth);
 
     $router->post('/v1/admin/backups', static function (): void {
@@ -818,8 +1289,15 @@ return static function ($router): void {
         if ($payload === null) {
             Response::fail('Backup not found.', 404);
         }
+        if (is_array($payload['adminUsers'] ?? null)) {
+            foreach ($payload['adminUsers'] as &$backupUser) {
+                unset($backupUser['password_hash']);
+            }
+            unset($backupUser);
+        }
         $meta = Backups::meta($params['id']);
         $filename = $meta['filename'] ?? 'ardson-backup.json';
+        Logger::record('warning', 'Downloaded backup', $filename, 'password hashes stripped');
         $json = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         Response::raw(200, is_string($json) ? $json : '{}', [
             'Content-Type' => 'application/json; charset=utf-8',
@@ -827,13 +1305,34 @@ return static function ($router): void {
         ]);
     }, $auth);
 
-    $router->post('/v1/admin/backups/{id}/restore', static function (array $params): void {
-        $meta = Backups::restore($params['id'], Auth::user() ?? 'system');
+    $router->post('/v1/admin/backups/{id}/restore', static function (array $params, $request): void {
+        $meta = Backups::meta($params['id']);
+        if ($meta === null) {
+            Response::fail('Backup not found.', 404);
+        }
+
+        $body = $request->body();
+        $confirm = (string) ($body['confirm_filename'] ?? '');
+        if ($confirm === '' || !hash_equals((string) $meta['filename'], $confirm)) {
+            Response::fail('Type the backup filename exactly to confirm the restore.', 422);
+        }
+
+        $raw = Store::getUserAuthByEmail(Auth::user() ?? '');
+        $password = (string) ($body['password'] ?? '');
+        if ($raw === null || $password === '' || !Auth::verifyPasswordForUser($raw, $password, \Ardson\App::config())) {
+            Response::fail('Re-enter your current password to restore a backup.', 422);
+        }
+
+        try {
+            $meta = Backups::restore($params['id'], Auth::user() ?? 'system');
+        } catch (\RuntimeException $e) {
+            Response::fail($e->getMessage(), 422);
+        }
         if ($meta === null) {
             Response::fail('Backup not found.', 404);
         }
         Response::ok([
-            'message' => 'Backup restored. Live data has been replaced.',
+            'message' => 'Backup restored. All sessions were revoked; sign in again.',
             'data' => $meta,
         ]);
     }, $auth);
@@ -849,6 +1348,59 @@ return static function ($router): void {
     /* ---------------------------------------------------------------- */
     /* Hero media upload                                                 */
     /* ---------------------------------------------------------------- */
+
+    $router->post('/v1/admin/uploads/job-photo', static function ($params, $request): void {
+        $file = $request->file('file');
+        if ($file === null) {
+            Response::fail('Choose a photo for the vacancy.', 400);
+        }
+
+        $ext = strtolower((string) pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+        $allowed = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'tif', 'tiff', 'gif'];
+        if (!in_array($ext, $allowed, true)) {
+            Response::fail('Upload a JPG, PNG, WebP, AVIF, TIFF, or GIF image.', 400);
+        }
+
+        $max = (int) \Ardson\App::cfg('uploads.max_image_bytes', 15 * 1024 * 1024);
+        if ((int) ($file['size'] ?? 0) > $max) {
+            Response::fail('Upload failed: Image too large.', 400);
+        }
+
+        try {
+            $media = Media::processUpload($file);
+        } catch (\RuntimeException $e) {
+            Logger::file('[job-photo] ' . $e->getMessage());
+            Response::fail('Could not process that photo. Try a different image.', 500);
+        }
+        if (($media['type'] ?? '') !== 'image') {
+            Response::fail('That file is not a supported image.', 400);
+        }
+
+        Logger::record(
+            'info',
+            'Uploaded vacancy photo',
+            (string) ($media['url'] ?? ''),
+            round(((int) ($media['bytes'] ?? 0)) / 1024) . ' KB'
+        );
+
+        Response::ok(['message' => 'Photo uploaded and compressed to WebP.', 'data' => $media], 201);
+    }, $auth);
+
+    $router->post('/v1/admin/uploads/hero-url', static function ($params, $request): void {
+        $body = $request->body();
+        $url = trim((string) ($body['url'] ?? ''));
+        if ($url === '') {
+            Response::fail('Paste an image URL to optimize.', 422);
+        }
+        try {
+            $media = Media::importFromUrl($url);
+        } catch (\RuntimeException $e) {
+            Logger::file('[media-url] ' . $e->getMessage());
+            Response::fail($e->getMessage() !== '' ? $e->getMessage() : 'Could not optimize that image.', 400);
+        }
+        Logger::record('info', 'Imported hero image URL', (string) ($media['url'] ?? ''), (string) $url);
+        Response::ok(['message' => 'Image downloaded and compressed to WebP.', 'data' => $media], 201);
+    }, $auth);
 
     $router->post('/v1/admin/uploads/hero', static function ($params, $request): void {
         $file = $request->file('file');

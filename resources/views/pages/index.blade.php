@@ -21,13 +21,13 @@
     <meta property="og:title" content="Ardson Maritime Career Center — Maritime Crewing Agency">
     <meta property="og:description" content="Indonesian maritime manning agency connecting STCW-verified seafarers with international shipowners. Free registration under MLC 2006.">
     <meta property="og:url" content="https://www.ardsonmaritime.com/">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1200&h=630">
+    <meta property="og:image" content="https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Ardson Maritime Career Center — Maritime Crewing Agency">
     <meta name="twitter:description" content="Indonesian maritime manning agency connecting STCW-verified seafarers with international shipowners. Free registration under MLC 2006.">
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1200&h=630">
+    <meta name="twitter:image" content="https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp">
 
     <!-- Geo / local discovery -->
     <meta name="geo.region" content="ID-JT">
@@ -35,14 +35,12 @@
     <meta name="geo.position" content="-7.3058;109.3654">
     <meta name="ICBM" content="-7.3058, 109.3654">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://images.unsplash.com">
     <link rel="preload" as="image" fetchpriority="high"
-        href="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=85&w=2400">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/pages.css">
+        href="/uploads/hero/hero-mx99q202-c39b62-800.webp"
+        imagesrcset="/uploads/hero/hero-mx99q202-c39b62-800.webp 800w, /uploads/hero/hero-mx99q202-c39b62-1200.webp 1200w, /uploads/hero/hero-mx99q202-c39b62.webp 1600w"
+        imagesizes="100vw">
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/site.min.css?v=622990fc9d">
 
     <script type="application/ld+json">
     {
@@ -54,9 +52,24 @@
                 "name": "Ardson Maritime Career Center",
                 "alternateName": "Ardson Maritime",
                 "url": "https://www.ardsonmaritime.com",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "https://www.ardsonmaritime.com/assets/logo-512.png",
+                    "width": 512,
+                    "height": 512
+                },
+                "image": "https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp",
                 "description": "Indonesian maritime manning agency connecting STCW-verified seafarers with international shipowners.",
                 "email": "ardsonmaritime@outlook.com",
                 "telephone": "+6285211254485",
+                "contactPoint": {
+                    "@type": "ContactPoint",
+                    "telephone": "+6285211254485",
+                    "email": "ardsonmaritime@outlook.com",
+                    "contactType": "customer service",
+                    "areaServed": "Worldwide",
+                    "availableLanguage": ["English", "Indonesian"]
+                },
                 "address": {
                     "@type": "PostalAddress",
                     "streetAddress": "Purbalingga",
@@ -87,6 +100,7 @@
                 "@id": "https://www.ardsonmaritime.com/#agency",
                 "name": "Ardson Maritime Career Center",
                 "url": "https://www.ardsonmaritime.com",
+                "logo": "https://www.ardsonmaritime.com/assets/logo-512.png",
                 "telephone": "+6285211254485",
                 "email": "ardsonmaritime@outlook.com",
                 "priceRange": "Free for seafarers",
@@ -116,7 +130,7 @@
     <header id="site-header" class="site-header">
         <div class="container header-inner">
 
-            <a href="index.html" class="brand" aria-label="Ardson Maritime Career Center">
+            <a href="index.html" class="brand">
                 <span class="brand__mark" aria-hidden="true" data-site-mark>A</span>
                 <span class="brand__text">
                     <span class="brand__name" data-site-name>Ardson Maritime</span>
@@ -178,6 +192,10 @@
                             <span class="dropdown-item__title">Submit Crew Request</span>
                             <span class="dropdown-item__desc">Send your crewing specification</span>
                         </button>
+                        <a href="principals.html#post-vacancy" class="dropdown-item" data-nav-page="principals">
+                            <span class="dropdown-item__title">Post a Vacancy</span>
+                            <span class="dropdown-item__desc">Publish a verified opening with a photo</span>
+                        </a>
                     </div>
                 </div>
 
@@ -237,6 +255,7 @@
                     <a href="about.html#standards" data-nav-page="about">Verification &amp; Standards</a>
                     <a href="emergency.html" data-nav-page="emergency">Emergency Replacement</a>
                     <button type="button" data-open-modal="principal-modal">Submit Crew Request</button>
+                <a href="principals.html#post-vacancy">Post a Vacancy</a>
                 </div>
             </div>
 
@@ -262,7 +281,10 @@
              ============================================================ -->
         <section id="home" class="hero" data-hero>
             <div class="hero__bg" aria-hidden="true" data-hero-slides>
-                <img class="hero-slide__media" data-hero-image src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=85&w=2400" alt="" loading="eager" fetchpriority="high">
+                <img class="hero-slide__media" data-hero-image
+                    src="/uploads/hero/hero-mx99q202-c39b62.webp"
+                    srcset="/uploads/hero/hero-mx99q202-c39b62-800.webp 800w, /uploads/hero/hero-mx99q202-c39b62-1200.webp 1200w, /uploads/hero/hero-mx99q202-c39b62.webp 1600w"
+                    sizes="100vw" alt="" loading="eager" fetchpriority="high" decoding="async">
                 <span class="hero__scrim"></span>
             </div>
 
@@ -270,14 +292,14 @@
                 <div class="hero__inner">
 
                     <div class="hero__copy">
-                        <p class="hero__eyebrow" data-hero-eyebrow>Welcome to Ardson Maritime</p>
+                        <p class="hero__eyebrow" data-hero-eyebrow>Indonesian Maritime Manning Agency</p>
 
-                        <h1><span data-hero-title>Welcome to</span> <span class="serif-accent" data-hero-accent>Ardson Maritime</span>.</h1>
+                        <h1><span data-hero-title>Verified seafarers,</span> <span class="serif-accent" data-hero-accent>ready for the world's fleets</span></h1>
 
                         <p class="hero__lede" data-hero-lede>
-                            Connecting qualified seafarers with trusted maritime employers.
-                            Full company details are being finalised and will be published here shortly.
-                            Register your profile and our crewing team will contact you when matching vacancies open.
+                            Ardson Maritime connects Indonesian officers and ratings with international shipowners.
+                            Every candidate is screened against STCW 2010 requirements, with certificates, sea service,
+                            and medical fitness verified before embarkation.
                         </p>
 
                         <div class="hero__actions">
@@ -298,9 +320,12 @@
                         <button type="button" class="hero-arrow hero-arrow--prev" data-hero-prev aria-label="Previous slide">
                             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 6l-6 6 6 6"/></svg>
                         </button>
-                        <div class="hero__dots" data-hero-dots role="tablist" aria-label="Hero slides"></div>
+                        <div class="hero__dots" data-hero-dots role="group" aria-label="Hero slides"></div>
                         <button type="button" class="hero-arrow hero-arrow--next" data-hero-next aria-label="Next slide">
                             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></svg>
+                        </button>
+                        <button type="button" class="hero-arrow hero-arrow--pause" data-hero-pause aria-pressed="false" aria-label="Pause slideshow">
+                            <span data-hero-pause-label>Pause</span>
                         </button>
                     </div>
                 </div>
@@ -326,7 +351,7 @@
                         <div>
                             <span class="audience__tag">For seafarers</span>
                             <div class="audience__media">
-                                <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=900" alt="Officer on deck" loading="lazy">
+                                <img src="/uploads/hero/hero-mx99q37z-6f7d0b-1200.webp" alt="Officer on deck" loading="lazy" fetchpriority="low">
                             </div>
                             <h3>Your next voyage starts here</h3>
                             <p>
@@ -359,7 +384,7 @@
                         <div>
                             <span class="audience__tag">For principals</span>
                             <div class="audience__media">
-                                <img src="https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&q=80&w=900" alt="Officer on the bridge" loading="lazy">
+                                <img src="/uploads/hero/hero-mx99q37z-6f7d0b-1200.webp" alt="Officer on the bridge" loading="lazy" fetchpriority="low">
                             </div>
                             <h3>Crew that meet your standard</h3>
                             <p>
@@ -456,7 +481,7 @@
                 </div>
 
                 <div id="job-cards-container" class="jobs-grid" data-limit="6">
-                    <!-- Rendered by js/app.js -->
+                    <!-- Rendered by js/app.min.js?v=a37b09ffaf -->
                 </div>
 
                 <div id="jobs-loading" class="jobs-skeleton" aria-hidden="true">
@@ -539,7 +564,7 @@
                 <div class="insights-grid" data-insights-grid data-limit="2">
                     <article class="insight reveal">
                         <div class="insight__media">
-                            <img src="https://images.unsplash.com/photo-1516214104703-d870798883c5?auto=format&fit=crop&q=80&w=1000" alt="Container ship at sea" loading="lazy">
+                            <img src="/uploads/hero/hero-mx99q487-c3b9df-1200.webp" alt="Container ship at sea" loading="lazy" fetchpriority="low">
                         </div>
                         <div class="insight__body">
                             <div class="insight__meta"><span>Career guide</span><span>24 September 2026 · 5 min read</span></div>
@@ -554,7 +579,7 @@
 
                     <article class="insight reveal">
                         <div class="insight__media">
-                            <img src="https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&q=80&w=1000" alt="Deck equipment on a vessel" loading="lazy">
+                            <img src="/uploads/hero/hero-mx99q202-c39b62-1200.webp" alt="Deck equipment on a vessel" loading="lazy" fetchpriority="low">
                         </div>
                         <div class="insight__body">
                             <div class="insight__meta"><span>Certification</span><span>20 September 2026 · 4 min read</span></div>
@@ -588,25 +613,25 @@
                 <div class="about-grid">
                     <div class="about-grid__info">
                         <p data-about-lede>
-                            Company details are being finalised and will be published here shortly.
+                            Ardson Maritime is an Indonesian maritime manning agency based in Purbalingga, Central Java.
                             Registration and crew requests are already open — our team replies during working hours.
                         </p>
                         <ul class="about-facts">
                             <li>
                                 <span class="about-facts__key">Head office</span>
-                                <span class="about-facts__val" data-site-address>To be confirmed</span>
+                                <span class="about-facts__val" data-site-address>Purbalingga, Central Java, Indonesia</span>
                             </li>
                             <li>
                                 <span class="about-facts__key">Working hours</span>
-                                <span class="about-facts__val" data-site-hours>To be confirmed</span>
+                                <span class="about-facts__val" data-site-hours>Mon–Fri 08:00–17:00 WIB · Sat 08:00–13:00 WIB</span>
                             </li>
                             <li>
                                 <span class="about-facts__key">Email</span>
-                                <span class="about-facts__val"><a href="#" data-site-email-link><span data-site-email>To be confirmed</span></a></span>
+                                <span class="about-facts__val"><a href="mailto:ardsonmaritime@outlook.com" data-site-email-link><span data-site-email>ardsonmaritime@outlook.com</span></a></span>
                             </li>
                             <li>
                                 <span class="about-facts__key">Phone / WhatsApp</span>
-                                <span class="about-facts__val"><a href="tel:+6281234567890" data-site-phone>To be confirmed</a></span>
+                                <span class="about-facts__val"><a href="tel:+6285211254485" data-site-phone>(+62) 852-1125-4485</a></span>
                             </li>
                         </ul>
                         <div class="about-grid__map" role="presentation">
@@ -765,6 +790,7 @@
             </div>
 
             <form id="seafarer-form" class="modal__form" novalidate>
+                <input type="hidden" name="job_id" id="apply-job-id" value="">
                 <div class="form-grid form-grid--2">
                     <div class="field">
                         <label for="seafarer-name">Full name <span class="req">*</span></label>
@@ -779,7 +805,7 @@
                 <div class="form-grid form-grid--2">
                     <div class="field">
                         <label for="seafarer-phone">Phone / WhatsApp <span class="req">*</span></label>
-                        <input id="seafarer-phone" name="phone" type="tel" required autocomplete="tel" placeholder="+62 812-3456-7890">
+                        <input id="seafarer-phone" name="phone" type="tel" required autocomplete="tel" placeholder="(+62) 852-1125-4485">
                     </div>
                     <div class="field">
                         <label for="seafarer-rank">Applied rank <span class="req">*</span></label>
@@ -869,7 +895,7 @@
                 </div>
 
                 <label class="consent">
-                    <input type="checkbox" required id="consent-check">
+                    <input type="checkbox" required id="consent-check" name="consent" value="yes">
                     <span>I have read the <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and consent to Ardson Maritime processing my personal data for crew placement purposes, in line with Indonesia's Personal Data Protection Law (UU PDP).</span>
                 </label>
 
@@ -967,12 +993,8 @@
             gtag('config', window.ARDSON_CONFIG.ga4Id);
         }
     </script>
-    <script src="js/catalog.js" defer></script>
-    <script src="js/sanitize.js" defer></script>
-    <script src="js/fallback.js" defer></script>
-    <script src="js/site.js" defer></script>
-    <script src="js/pages.js" defer></script>
-    <script src="js/app.js" defer></script>
+    <script src="js/common.min.js?v=ac69877126" defer></script>
+    <script src="js/pages.min.js?v=a794034371" defer></script>
 </body>
 </html>
 @endverbatim

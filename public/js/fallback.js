@@ -39,10 +39,10 @@
         // Unsplash Source membuat URL acak dari kata kunci maritim, jadi
         // gambar tetap muncul tanpa perlu menyimpan berkas apa pun.
         images: {
-            audienceSeafarers: 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=900',
-            audiencePrincipals: 'https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&q=80&w=900',
-            training: 'https://images.unsplash.com/photo-1516214104703-d870798883c5?auto=format&fit=crop&q=80&w=1200',
-            about: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&q=80&w=1000'
+            audienceSeafarers: '/uploads/hero/hero-mx99q2mx-f2dde0-1200.webp',
+            audiencePrincipals: '/uploads/hero/hero-mx99q2mx-f2dde0-1200.webp',
+            training: '/uploads/hero/hero-mx99q2mx-f2dde0-1200.webp',
+            about: '/uploads/hero/hero-mx99q2mx-f2dde0-1200.webp'
         },
 
         // ---- Section "Choose your path" (section 2) ----

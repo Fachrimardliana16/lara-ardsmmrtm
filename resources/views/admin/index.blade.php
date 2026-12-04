@@ -1,4 +1,3 @@
-@verbatim
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,13 +6,13 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#062a44">
     <title>Admin Console — Ardson Maritime</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/styles.css">
-    <link rel="stylesheet" href="../css/admin-mobile.css">
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../css/styles.min.css?v=6ceeef0d5e">
+    <link rel="stylesheet" href="../css/admin.min.css?v=78800fdc90">
+    <link rel="stylesheet" href="../css/admin-mobile.min.css?v=49790e8b5a">
 </head>
 <body>
+<a class="skip-link" href="#admin-main">Skip to main content</a>
     <div id="toast-container" class="toast-container" role="region" aria-live="polite" aria-label="Notifications"></div>
 
     <div class="admin-layout">
@@ -41,6 +40,10 @@
                         <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 13h6V4H4v9zm0 7h6v-5H4v5zm10 0h6V11h-6v9zm0-16v5h6V4h-6z"/></svg>
                         <span class="admin-nav__label">Dashboard</span>
                     </a>
+                    <button type="button" class="admin-nav__link admin-nav__link--button" data-admin-help>
+                        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 3.5"/><path stroke-linecap="round" d="M12 17h.01"/></svg>
+                        <span class="admin-nav__label">How to use</span>
+                    </button>
                 </div>
 
                 <div class="admin-nav__section">
@@ -115,886 +118,105 @@
                     </a>
                 </div>
 
-                <div class="admin-nav__section admin-nav__mobile-only">
-                    <p class="admin-nav__group">Account</p>
-                    <a href="../index.html" class="admin-nav__link">
-                        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12H3m0 0l4-4m-4 4l4 4m8-11h3a1 1 0 011 1v14a1 1 0 01-1 1h-3"/></svg>
-                        <span class="admin-nav__label">View website</span>
-                    </a>
-                    <button type="button" class="admin-nav__link admin-nav__link--button" data-admin-logout>
-                        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                        <span class="admin-nav__label">Sign out</span>
-                    </button>
-                </div>
             </nav>
-
-            <div class="admin-sidebar__foot">
-                <div class="admin-user" data-admin-user>admin@ardsonmaritime.com</div>
-                <a href="../index.html" class="btn btn--onDark btn--sm btn--block" aria-label="View website" title="View website">
-                    <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12H3m0 0l4-4m-4 4l4 4m8-11h3a1 1 0 011 1v14a1 1 0 01-1 1h-3"/></svg>
-                    View website
-                </a>
-                <button type="button" class="btn btn--onDark btn--sm btn--block" data-admin-logout aria-label="Sign out" title="Sign out">
-                    <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                    Sign out
-                </button>
-            </div>
         </aside>
 
-        <main class="admin-main">
+        <main class="admin-main" id="admin-main">
+
+            <div class="admin-utilitybar">
+                <div class="admin-utilitybar__left">
+                    <span class="admin-utilitybar__view" data-topbar-view>Dashboard</span>
+                </div>
+                <div class="admin-utilitybar__actions">
+                    <button type="button" class="admin-utilitybar__btn" data-admin-help aria-label="How to use">
+                        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 3.5"/><path stroke-linecap="round" d="M12 17h.01"/></svg>
+                        <span class="admin-utilitybar__label">How to use</span>
+                    </button>
+
+                    <div class="admin-notif">
+                        <button type="button" class="admin-utilitybar__btn admin-notif__toggle" data-notif-toggle aria-expanded="false" aria-label="Notifications">
+                            <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path stroke-linecap="round" d="M10 21h4"/></svg>
+                            <span class="admin-notif__badge" data-notif-badge hidden>0</span>
+                        </button>
+                        <div class="admin-notif__panel" data-notif-panel hidden>
+                            <div class="admin-notif__head">
+                                <strong>Notifications</strong>
+                                <span>New work waiting for you</span>
+                            </div>
+                            <div class="admin-notif__body" data-notif-body>
+                                <p class="admin-notif__empty">No new items.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="admin-user-menu">
+                        <button type="button" class="admin-user-chip" data-user-menu-toggle aria-expanded="false" aria-label="Account menu">
+                            <span class="admin-user-chip__avatar" data-profile-initials>AD</span>
+                            <span class="admin-user-chip__text">
+                                <strong data-profile-name>Admin</strong>
+                                <small data-profile-email>admin@ardsonmaritime.com</small>
+                            </span>
+                            <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+                        </button>
+                        <div class="admin-user-menu__panel" data-user-menu-panel hidden>
+                            <div class="admin-user-menu__identity">
+                                <span class="admin-user-chip__avatar" data-profile-initials>AD</span>
+                                <div>
+                                    <strong data-profile-name>Admin</strong>
+                                    <small data-profile-email>admin@ardsonmaritime.com</small>
+                                </div>
+                            </div>
+                            <button type="button" class="admin-user-menu__item" data-open-profile>
+                                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path stroke-linecap="round" d="M5 20a7 7 0 0114 0"/></svg>
+                                My profile
+                            </button>
+                            <a href="/" class="admin-user-menu__item">
+                                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12H3m0 0l4-4m-4 4l4 4m8-11h3a1 1 0 011 1v14a1 1 0 01-1 1h-3"/></svg>
+                                View website
+                            </a>
+                            <button type="button" class="admin-user-menu__item admin-user-menu__item--danger" data-admin-logout>
+                                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                                Sign out
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Dashboard -->
-            <section data-panel="dashboard">
-                <header class="admin-topbar admin-topbar--dashboard">
-                    <div>
-                        <p class="admin-greeting__eyebrow">Welcome back</p>
-                        <h1 class="admin-greeting">Good day, <span data-admin-firstname>Admin</span>!</h1>
-                        <p class="admin-datetime" data-admin-datetime>—</p>
-                    </div>
-                    <div class="admin-topbar__actions">
-                        <button type="button" class="btn btn--ghost btn--sm" data-admin-refresh>Refresh data</button>
-                        <button type="button" class="btn btn--primary btn--sm" data-admin-new-job>New vacancy</button>
-                    </div>
-                </header>
-
-                <div class="metric-grid" data-metric-grid>
-                    <div class="metric metric--accent">
-                        <div class="metric__label">Open vacancies</div>
-                        <div class="metric__value" data-metric="openJobs">–</div>
-                        <div class="metric__hint" data-metric-hint="totalJobs">– total published</div>
-                    </div>
-                    <div class="metric">
-                        <div class="metric__label">Seafarer registrations</div>
-                        <div class="metric__value" data-metric="seafarers">–</div>
-                        <div class="metric__hint">Candidates in the pool</div>
-                    </div>
-                    <div class="metric">
-                        <div class="metric__label">Crew requests</div>
-                        <div class="metric__value" data-metric="crewRequests">–</div>
-                        <div class="metric__hint"><span data-metric-hint="openRequests">–</span> still open</div>
-                    </div>
-                    <div class="metric">
-                        <div class="metric__label">Unread messages</div>
-                        <div class="metric__value" data-metric="unreadContacts">–</div>
-                        <div class="metric__hint">In the contact inbox</div>
-                    </div>
-                    <div class="metric">
-                        <div class="metric__label">Newsletter subscribers</div>
-                        <div class="metric__value" data-metric="subscribers">–</div>
-                        <div class="metric__hint">Vacancy alert list</div>
-                    </div>
-                </div>
-
-                <div class="dashboard-grid">
-                    <div class="panel">
-                        <div class="panel__head">
-                            <div>
-                                <h2>Recent activity</h2>
-                                <p>Latest registrations and principal crew requests</p>
-                            </div>
-                        </div>
-                        <div class="panel__body">
-                            <div class="dashboard-split">
-                                <div>
-                                    <div class="metric__label">New seafarers</div>
-                                    <div class="mini-list" data-recent="seafarers"></div>
-                                </div>
-                                <div>
-                                    <div class="metric__label">Crew requests</div>
-                                    <div class="mini-list" data-recent="requests"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="panel">
-                        <div class="panel__head">
-                            <div>
-                                <h2>Latest vacancies</h2>
-                                <p>Recently published positions</p>
-                            </div>
-                            <a href="#" class="btn btn--ghost btn--sm" data-view-link="jobs">View all</a>
-                        </div>
-                        <div class="panel__body">
-                            <div class="mini-list" data-recent="jobs"></div>
-                        </div>
-                    </div>
-
-                    <div class="panel">
-                        <div class="panel__head">
-                            <div>
-                                <h2>System health</h2>
-                                <p>Errors and audit activity</p>
-                            </div>
-                            <a href="#" class="btn btn--ghost btn--sm" data-view-link="logs">Open logs</a>
-                        </div>
-                        <div class="panel__body">
-                            <div class="health-grid">
-                                <div class="health-tile">
-                                    <span class="health-tile__label">Errors</span>
-                                    <strong class="health-tile__value" data-health="errors">–</strong>
-                                </div>
-                                <div class="health-tile">
-                                    <span class="health-tile__label">Active users</span>
-                                    <strong class="health-tile__value" data-health="users">–</strong>
-                                </div>
-                                <div class="health-tile">
-                                    <span class="health-tile__label">Published insight</span>
-                                    <strong class="health-tile__value" data-health="insights">–</strong>
-                                </div>
-                            </div>
-                            <div class="quick-actions">
-                                <button type="button" class="btn btn--soft btn--sm" data-view-link="seafarers">Review seafarers</button>
-                                <button type="button" class="btn btn--soft btn--sm" data-view-link="requests">Process requests</button>
-                                <button type="button" class="btn btn--soft btn--sm" data-view-link="contacts">Open inbox</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            @include('admin.panels.dashboard')
 
             <!-- Jobs -->
-            <section data-panel="jobs" hidden>
-                <header class="admin-topbar">
-                    <div>
-                        <h1>Vacancies</h1>
-                        <p>Publish, edit, and close crew positions across the fleet.</p>
-                    </div>
-                    <div class="admin-topbar__actions">
-                        <button type="button" class="btn btn--primary btn--sm" data-admin-new-job>New vacancy</button>
-                    </div>
-                </header>
-
-                <div class="toolbar">
-                    <div class="toolbar-search">
-                        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
-                        <input type="search" placeholder="Search by rank, vessel, or principal" data-filter="jobs">
-                    </div>
-                    <select data-filter-select="status" class="field toolbar-select" aria-label="Filter vacancies by status">
-                        <option value="">All statuses</option>
-                        <option value="open">Open</option>
-                        <option value="filled">Filled</option>
-                        <option value="closed">Closed</option>
-                    </select>
-                    <select data-filter-select="category" class="field toolbar-select" aria-label="Filter vacancies by category">
-                        <option value="">All departments</option>
-                        <option value="deck">Deck Department</option>
-                        <option value="engine">Engine Department</option>
-                    </select>
-                </div>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Position</th>
-                                <th>Vessel</th>
-                                <th>Principal</th>
-                                <th>Salary (USD)</th>
-                                <th>Joining</th>
-                                <th>Status</th>
-                                <th style="text-align:right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody data-table="jobs"></tbody>
-                    </table>
-                    <div class="table-empty" data-table-empty="jobs" hidden>No vacancies match the current filters.</div>
-                </div>
-            </section>
+            @include('admin.panels.jobs')
 
             <!-- Seafarers -->
-            <section data-panel="seafarers" hidden>
-                <header class="admin-topbar">
-                    <div>
-                        <h1>Seafarers</h1>
-                        <p>Candidates who have registered through the public portal.</p>
-                    </div>
-                </header>
-
-                <div class="toolbar">
-                    <div class="toolbar-search">
-                        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
-                        <input type="search" placeholder="Search by name, email, or rank" data-filter="seafarers">
-                    </div>
-                    <select data-filter-select="seafarer-status" class="field toolbar-select" aria-label="Filter by status">
-                        <option value="">All statuses</option>
-                        <option value="new">New</option>
-                        <option value="screening">Screening</option>
-                        <option value="verified">Verified</option>
-                        <option value="proposed">Proposed</option>
-                        <option value="rejected">Rejected</option>
-                    </select>
-                </div>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Reference</th>
-                                <th>Seafarer</th>
-                                <th>Rank &amp; vessel</th>
-                                <th>Certifications</th>
-                                <th>Submitted</th>
-                                <th>Status</th>
-                                <th style="text-align:right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody data-table="seafarers"></tbody>
-                    </table>
-                    <div class="table-empty" data-table-empty="seafarers" hidden>No seafarer registrations yet.</div>
-                </div>
-            </section>
+            @include('admin.panels.seafarers')
 
             <!-- Crew requests -->
-            <section data-panel="requests" hidden>
-                <header class="admin-topbar">
-                    <div>
-                        <h1>Crew Requests</h1>
-                        <p>Specifications submitted by principals and ship managers.</p>
-                    </div>
-                </header>
-
-                <div class="toolbar">
-                    <div class="toolbar-search">
-                        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
-                        <input type="search" placeholder="Search by company or vessel type" data-filter="requests">
-                    </div>
-                    <select data-filter-select="request-status" class="field toolbar-select" aria-label="Filter crew requests by status">
-                        <option value="">All statuses</option>
-                        <option value="new">New</option>
-                        <option value="emergency">Emergency</option>
-                        <option value="contacted">Contacted</option>
-                        <option value="shortlisting">Shortlisting</option>
-                        <option value="proposed">Proposed</option>
-                        <option value="fulfilled">Fulfilled</option>
-                        <option value="closed">Closed</option>
-                    </select>
-                </div>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Reference</th>
-                                <th>Company</th>
-                                <th>Vessel</th>
-                                <th>Ranks required</th>
-                                <th>Target joining</th>
-                                <th>Status</th>
-                                <th style="text-align:right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody data-table="requests"></tbody>
-                    </table>
-                    <div class="table-empty" data-table-empty="requests" hidden>No crew requests received yet.</div>
-                </div>
-            </section>
+            @include('admin.panels.requests')
 
             <!-- Contacts -->
-            <section data-panel="contacts" hidden>
-                <header class="admin-topbar">
-                    <div>
-                        <h1>Messages</h1>
-                        <p>Enquiries from the public contact form — reply, triage, and archive.</p>
-                    </div>
-                </header>
-
-                <div class="toolbar">
-                    <div class="log-tabs" role="tablist" aria-label="Message status">
-                        <button type="button" class="log-tab is-active" data-message-filter="all" role="tab" aria-selected="true">All</button>
-                        <button type="button" class="log-tab" data-message-filter="unread" role="tab" aria-selected="false">Unread</button>
-                        <button type="button" class="log-tab" data-message-filter="read" role="tab" aria-selected="false">Read</button>
-                        <button type="button" class="log-tab" data-message-filter="replied" role="tab" aria-selected="false">Replied</button>
-                        <button type="button" class="log-tab" data-message-filter="archived" role="tab" aria-selected="false">Archived</button>
-                    </div>
-                </div>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>From</th>
-                                <th>Message</th>
-                                <th>Received</th>
-                                <th>Status</th>
-                                <th style="text-align:right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody data-table="contacts"></tbody>
-                    </table>
-                    <div class="table-empty" data-table-empty="contacts" hidden>No messages yet.</div>
-                </div>
-            </section>
+            @include('admin.panels.contacts')
 
             <!-- Subscribers -->
-            <section data-panel="subscribers" hidden>
-                <header class="admin-topbar">
-                    <div>
-                        <h1>Newsletter</h1>
-                        <p>Seafarers and principals who opted in to vacancy alerts and maritime regulation updates. Export this list to your email tool to send a campaign.</p>
-                    </div>
-                    <div class="admin-topbar__actions">
-                        <button type="button" class="btn btn--ghost btn--sm" data-admin-export>Export list (.csv)</button>
-                    </div>
-                </header>
-
-                <div class="metric-grid metric-grid--compact">
-                    <div class="metric">
-                        <div class="metric__label">Total subscribers</div>
-                        <div class="metric__value" data-subscriber-count>–</div>
-                        <div class="metric__hint">Opt-in mailing list</div>
-                    </div>
-                    <div class="metric">
-                        <div class="metric__label">Latest signup</div>
-                        <div class="metric__value metric__value--sm" data-subscriber-latest>–</div>
-                        <div class="metric__hint">Most recent opt-in</div>
-                    </div>
-                </div>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Email</th>
-                                <th>Subscribed</th>
-                                <th style="text-align:right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody data-table="subscribers"></tbody>
-                    </table>
-                    <div class="table-empty" data-table-empty="subscribers" hidden>No subscribers yet.</div>
-                </div>
-            </section>
+            @include('admin.panels.subscribers')
 
             <!-- Site settings -->
-            <section data-panel="settings" hidden>
-                <header class="admin-topbar">
-                    <div>
-                        <h1>Site settings</h1>
-                        <p>Brand, contact details, page copy, repeated content, and the home hero. Changes apply to the public site.</p>
-                    </div>
-                    <div class="admin-topbar__actions">
-                        <button type="button" class="btn btn--ghost btn--sm" data-settings-reset="site">Reset site</button>
-                        <button type="button" class="btn btn--ghost btn--sm" data-settings-reset="hero">Reset hero</button>
-                    </div>
-                </header>
-
-                <div class="settings-tabs" role="tablist" aria-label="Settings sections">
-                    <button type="button" class="settings-tab is-active" data-settings-tab="site" role="tab" aria-selected="true">Website</button>
-                    <button type="button" class="settings-tab" data-settings-tab="hero" role="tab" aria-selected="false">Hero</button>
-                    <button type="button" class="settings-tab" data-settings-tab="pages" role="tab" aria-selected="false">Pages</button>
-                    <button type="button" class="settings-tab" data-settings-tab="blocks" role="tab" aria-selected="false">Content</button>
-                </div>
-
-                <form id="settings-site-form" class="panel" data-settings-form="site">
-                    <div class="panel__head">
-                        <div>
-                            <h2>Identity &amp; contact</h2>
-                            <p>Used in the header, footer, contact page, and structured data.</p>
-                        </div>
-                    </div>
-                    <div class="panel__body">
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="set-name">Site name</label>
-                                <input id="set-name" name="name" placeholder="Ardson Maritime">
-                            </div>
-                            <div class="field">
-                                <label for="set-tagline">Tagline</label>
-                                <input id="set-tagline" name="tagline" placeholder="Career Center">
-                            </div>
-                        </div>
-                        <div class="field">
-                            <label for="set-description">Site description <span class="req">*</span></label>
-                            <textarea id="set-description" name="description" rows="3" placeholder="Meta description used by search engines"></textarea>
-                            <span class="field__hint">150–160 characters reads best in search results.</span>
-                        </div>
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="set-favicon">Favicon path or URL</label>
-                                <input id="set-favicon" name="favicon" placeholder="assets/favicon.svg">
-                            </div>
-                            <div class="field">
-                                <label for="set-logo">Logo URL</label>
-                                <input id="set-logo" name="logo" placeholder="Leave blank to use the lettered mark">
-                            </div>
-                        </div>
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="set-email">Email</label>
-                                <input id="set-email" name="email" type="email" placeholder="ardsonmaritime@outlook.com">
-                            </div>
-                            <div class="field">
-                                <label for="set-phone">Phone (display)</label>
-                                <input id="set-phone" name="phone" placeholder="(+62) 852-1125-4485">
-                            </div>
-                        </div>
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="set-phone-link">Phone (dialable)</label>
-                                <input id="set-phone-link" name="phone_link" placeholder="+6285211254485">
-                            </div>
-                            <div class="field">
-                                <label for="set-site-url">Canonical site URL</label>
-                                <input id="set-site-url" name="site_url" placeholder="https://www.ardsonmaritime.com">
-                            </div>
-                        </div>
-                        <div class="field">
-                            <label for="set-address">Address</label>
-                            <input id="set-address" name="address" placeholder="Purbalingga, Central Java, Indonesia">
-                        </div>
-                        <div class="form-grid form-grid--3">
-                            <div class="field">
-                                <label for="set-city">City</label>
-                                <input id="set-city" name="city" placeholder="Purbalingga">
-                            </div>
-                            <div class="field">
-                                <label for="set-region">Region</label>
-                                <input id="set-region" name="region" placeholder="Central Java">
-                            </div>
-                            <div class="field">
-                                <label for="set-country">Country</label>
-                                <input id="set-country" name="country" placeholder="Indonesia">
-                            </div>
-                        </div>
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="set-lat">Latitude</label>
-                                <input id="set-lat" name="latitude" type="number" step="0.0001" placeholder="-7.3058">
-                            </div>
-                            <div class="field">
-                                <label for="set-lng">Longitude</label>
-                                <input id="set-lng" name="longitude" type="number" step="0.0001" placeholder="109.3654">
-                            </div>
-                        </div>
-                        <div class="field">
-                            <label for="set-hours">Working hours</label>
-                            <input id="set-hours" name="hours" placeholder="Mon–Fri, 08:00–17:00 WIB · Duty desk 24/7">
-                            <span class="field__hint">Shown on the contact page and in the home About section.</span>
-                        </div>
-                        <div class="form-grid form-grid--3">
-                            <div class="field">
-                                <label for="set-facebook">Facebook URL</label>
-                                <input id="set-facebook" name="social.facebook" placeholder="https://facebook.com/…">
-                            </div>
-                            <div class="field">
-                                <label for="set-instagram">Instagram URL</label>
-                                <input id="set-instagram" name="social.instagram" placeholder="https://instagram.com/…">
-                            </div>
-                            <div class="field">
-                                <label for="set-linkedin">LinkedIn URL</label>
-                                <input id="set-linkedin" name="social.linkedin" placeholder="https://linkedin.com/company/…">
-                            </div>
-                        </div>
-                        <button type="submit" class="btn btn--primary">Save website settings</button>
-                    </div>
-                </form>
-
-                <form id="settings-hero-form" class="panel" data-settings-form="hero" hidden>
-                    <div class="panel__head">
-                        <div>
-                            <h2>Hero slideshow</h2>
-                            <p>Up to five image, video, or text slides. Videos are compressed to WebM + MP4 with a WebP poster. Fallback copy is used if no slides exist.</p>
-                        </div>
-                        <div class="admin-topbar__actions">
-                            <button type="button" class="btn btn--primary btn--sm" data-admin-new-slide>New slide</button>
-                            <button type="submit" class="btn btn--ghost btn--sm">Save playback</button>
-                        </div>
-                    </div>
-
-                    <div class="panel__body">
-                        <div class="form-grid form-grid--3">
-                            <div class="field">
-                                <label for="set-hero-transition">Transition</label>
-                                <select id="set-hero-transition" name="transition">
-                                    <option value="fade">Fade</option>
-                                    <option value="slide">Slide</option>
-                                    <option value="zoom">Slow zoom</option>
-                                </select>
-                            </div>
-                            <div class="field">
-                                <label for="set-hero-autoplay">Autoplay</label>
-                                <select id="set-hero-autoplay" name="autoplay">
-                                    <option value="1">On</option>
-                                    <option value="0">Off</option>
-                                </select>
-                            </div>
-                            <div class="field">
-                                <label for="set-hero-pause">Pause on hover</label>
-                                <select id="set-hero-pause" name="pause_on_hover">
-                                    <option value="1">Yes</option>
-                                    <option value="0">No</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="set-hero-show-dots">Show slide dots</label>
-                                <select id="set-hero-show-dots" name="show_dots">
-                                    <option value="1">Yes</option>
-                                    <option value="0">No</option>
-                                </select>
-                            </div>
-                            <div class="field">
-                                <label for="set-hero-show-arrows">Show arrows</label>
-                                <select id="set-hero-show-arrows" name="show_arrows">
-                                    <option value="1">Yes</option>
-                                    <option value="0">No</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <div id="slide-list" class="slide-list" data-slide-list></div>
-                        <div class="table-empty" data-slide-empty hidden>No slides yet. The hero uses the fallback copy below.</div>
-
-                        <h3 style="margin-top:2rem">Fallback copy</h3>
-                        <p class="field__hint">Used when there are no slides, or while the API is loading.</p>
-                        <div class="field">
-                            <label for="set-hero-image">Background image URL</label>
-                            <input id="set-hero-image" name="image" placeholder="https://images.unsplash.com/…">
-                        </div>
-                        <div class="field">
-                            <label for="set-hero-eyebrow">Eyebrow</label>
-                            <input id="set-hero-eyebrow" name="eyebrow" placeholder="Indonesian Maritime Manning Agency">
-                        </div>
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="set-hero-title">Headline (first part)</label>
-                                <input id="set-hero-title" name="title" placeholder="Verified seafarers,">
-                            </div>
-                            <div class="field">
-                                <label for="set-hero-accent">Headline (accent part)</label>
-                                <input id="set-hero-accent" name="title_accent" placeholder="ready for the world's fleets">
-                            </div>
-                        </div>
-                        <div class="field">
-                            <label for="set-hero-lede">Intro paragraph</label>
-                            <textarea id="set-hero-lede" name="lede" rows="4"></textarea>
-                        </div>
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="set-hero-badge-title">Badge title</label>
-                                <input id="set-hero-badge-title" name="badge_title" placeholder="MLC 2006 compliant">
-                            </div>
-                            <div class="field">
-                                <label for="set-hero-badge-text">Badge text</label>
-                                <input id="set-hero-badge-text" name="badge_text" placeholder="Zero recruitment fees for seafarers">
-                            </div>
-                        </div>
-                    </div>
-                </form>
-
-                <form id="settings-pages-form" class="panel" data-settings-form="pages" hidden>
-                    <div class="panel__head">
-                        <div>
-                            <h2>Page content</h2>
-                            <p>Override the hero copy, meta title, and meta description of any page. Legal pages can replace their full body.</p>
-                        </div>
-                        <div class="admin-topbar__actions">
-                            <button type="button" class="btn btn--ghost btn--sm" data-page-load>Load current page</button>
-                        </div>
-                    </div>
-                    <div class="panel__body">
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="page-slug">Page</label>
-                                <select id="page-slug" data-page-select></select>
-                            </div>
-                            <div class="field">
-                                <label>Status</label>
-                                <p class="field__hint" data-page-status>No override saved. Fields show the live page copy.</p>
-                            </div>
-                        </div>
-                        <div class="field">
-                            <label for="page-title">Meta title</label>
-                            <input id="page-title" data-page-field="title" placeholder="Page title shown in the browser tab and search results">
-                        </div>
-                        <div class="field">
-                            <label for="page-description">Meta description</label>
-                            <textarea id="page-description" data-page-field="description" rows="3" placeholder="150–160 characters reads best"></textarea>
-                        </div>
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="page-eyebrow">Hero eyebrow</label>
-                                <input id="page-eyebrow" data-page-field="eyebrow" placeholder="For seafarers">
-                            </div>
-                            <div class="field">
-                                <label for="page-heading">Hero heading</label>
-                                <input id="page-heading" data-page-field="heading" placeholder="Page headline">
-                            </div>
-                        </div>
-                        <div class="field">
-                            <label for="page-lede">Hero intro</label>
-                            <textarea id="page-lede" data-page-field="lede" rows="3"></textarea>
-                        </div>
-                        <div class="field">
-                            <label for="page-body">Legal body (HTML)</label>
-                            <textarea id="page-body" data-page-field="body" rows="14" placeholder="&lt;h2&gt;…&lt;/h2&gt;&lt;p&gt;…&lt;/p&gt;"></textarea>
-                            <span class="field__hint">Used on Privacy, Terms, and MLC Compliance only. Leave blank to keep the built-in body.</span>
-                        </div>
-                        <div class="admin-topbar__actions">
-                            <button type="submit" class="btn btn--primary">Save page content</button>
-                            <button type="button" class="btn btn--ghost" data-page-clear>Clear override</button>
-                        </div>
-                    </div>
-                </form>
-
-                <form id="settings-blocks-form" class="panel" data-settings-form="blocks" hidden>
-                    <div class="panel__head">
-                        <div>
-                            <h2>Repeated content</h2>
-                            <p>Audience cards, trust points, training programmes, FAQs, and process steps used across the site.</p>
-                        </div>
-                    </div>
-                    <div class="panel__body">
-                        <div class="field">
-                            <label for="block-key">Section</label>
-                            <select id="block-key" data-block-select>
-                                <option value="audience">Home — audience cards</option>
-                                <option value="trust">Home — trust strip</option>
-                                <option value="training">Home — training programmes</option>
-                                <option value="faq">Contact — FAQ</option>
-                                <option value="stepsSeafarers">Seafarers — process steps</option>
-                                <option value="stepsPrincipals">Principals — engagement steps</option>
-                                <option value="stepsEmergency">Emergency — how it works</option>
-                            </select>
-                        </div>
-                        <div data-block-editor></div>
-                        <div class="admin-topbar__actions" style="margin-top:1.5rem">
-                            <button type="submit" class="btn btn--primary">Save section</button>
-                            <button type="button" class="btn btn--ghost" data-block-reset>Reset section</button>
-                        </div>
-                    </div>
-                </form>
-
-            </section>
+            @include('admin.panels.settings')
 
             <!-- Maritime Insight articles -->
-            <section data-panel="insights" hidden>
-                <header class="admin-topbar">
-                    <div>
-                        <h1>Maritime Insight</h1>
-                        <p>Write and publish articles for seafarers and principals. Changes go live on the site immediately.</p>
-                    </div>
-                    <div class="admin-topbar__actions">
-                        <button type="button" class="btn btn--primary btn--sm" data-admin-new-insight>New article</button>
-                    </div>
-                </header>
+            @include('admin.panels.insights')
 
-                <div class="toolbar">
-                    <div class="toolbar-search">
-                        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
-                        <input type="search" placeholder="Search by title or tag" data-filter="insights">
-                    </div>
-                    <select data-filter-select="insight-status" class="field toolbar-select" aria-label="Filter insight articles by status">
-                        <option value="">All statuses</option>
-                        <option value="published">Published</option>
-                        <option value="draft">Draft</option>
-                    </select>
-                </div>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Title</th>
-                                <th>Tag</th>
-                                <th>Date</th>
-                                <th>Status</th>
-                                <th style="text-align:right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody data-table="insights"></tbody>
-                    </table>
-                    <div class="table-empty" data-table-empty="insights" hidden>No articles yet.</div>
-                </div>
-            </section>
-
-            <!-- Users -->            <section data-panel="users" hidden>
-                <header class="admin-topbar">
-                    <div>
-                        <h1>Users</h1>
-                        <p>Console access for the crewing, content, and operations teams.</p>
-                    </div>
-                    <div class="admin-topbar__actions">
-                        <button type="button" class="btn btn--primary btn--sm" data-admin-new-user>Invite user</button>
-                    </div>
-                </header>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Role</th>
-                                <th>Status</th>
-                                <th>Last sign-in</th>
-                                <th style="text-align:right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody data-table="users"></tbody>
-                    </table>
-                    <div class="table-empty" data-table-empty="users" hidden>No console users yet.</div>
-                </div>
-
-                <form id="user-form" class="panel inline-form" data-user-id="" hidden>
-                    <div class="panel__head">
-                        <div>
-                            <h2 id="user-form-title">Invite a user</h2>
-                            <p>They receive access once the invitation is accepted.</p>
-                        </div>
-                    </div>
-                    <div class="panel__body">
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="user-name">Full name <span class="req">*</span></label>
-                                <input id="user-name" name="name" required placeholder="e.g. Siti Rahma">
-                            </div>
-                            <div class="field">
-                                <label for="user-email">Email <span class="req">*</span></label>
-                                <input id="user-email" name="email" type="email" required placeholder="name@ardsonmaritime.com">
-                            </div>
-                        </div>
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="user-role">Role</label>
-                                <select id="user-role" name="role"></select>
-                            </div>
-                            <div class="field">
-                                <label for="user-status">Status</label>
-                                <select id="user-status" name="status">
-                                    <option value="invited">Invited</option>
-                                    <option value="active">Active</option>
-                                    <option value="suspended">Suspended</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="inline-form__actions">
-                            <button type="submit" class="btn btn--primary btn--sm">Save user</button>
-                            <button type="button" class="btn btn--ghost btn--sm" data-user-form-cancel>Cancel</button>
-                        </div>
-                    </div>
-                </form>
-            </section>
+            @include('admin.panels.users')
 
             <!-- Roles & permissions -->
-            <section data-panel="roles" hidden>
-                <header class="admin-topbar">
-                    <div>
-                        <h1>Roles &amp; permissions</h1>
-                        <p>Decide which parts of the console each role can open and change.</p>
-                    </div>
-                    <div class="admin-topbar__actions">
-                        <button type="button" class="btn btn--primary btn--sm" data-admin-new-role>New role</button>
-                    </div>
-                </header>
-
-                <div class="role-grid" data-role-grid></div>
-
-                <form id="role-form" class="panel inline-form" data-role-id="" hidden>
-                    <div class="panel__head">
-                        <div>
-                            <h2 id="role-form-title">Create a role</h2>
-                            <p>Permissions apply to every user assigned to this role.</p>
-                        </div>
-                    </div>
-                    <div class="panel__body">
-                        <div class="form-grid form-grid--2">
-                            <div class="field">
-                                <label for="role-name">Role name <span class="req">*</span></label>
-                                <input id="role-name" name="name" required placeholder="e.g. Fleet Coordinator">
-                            </div>
-                            <div class="field">
-                                <label for="role-description">Description</label>
-                                <input id="role-description" name="description" placeholder="What this role is responsible for">
-                            </div>
-                        </div>
-                        <fieldset class="perm-fieldset">
-                            <legend>Permissions</legend>
-                            <div class="perm-grid" data-perm-grid></div>
-                        </fieldset>
-                        <div class="inline-form__actions">
-                            <button type="submit" class="btn btn--primary btn--sm">Save role</button>
-                            <button type="button" class="btn btn--ghost btn--sm" data-role-form-cancel>Cancel</button>
-                        </div>
-                    </div>
-                </form>
-            </section>
+            @include('admin.panels.roles')
 
             <!-- Backups -->
-            <section data-panel="backups" hidden>
-                <header class="admin-topbar">
-                    <div>
-                        <h1>Backups</h1>
-                        <p>Snapshots of settings, vacancies, candidates, and console users.</p>
-                    </div>
-                    <div class="admin-topbar__actions">
-                        <button type="button" class="btn btn--primary btn--sm" data-admin-create-backup>Create backup</button>
-                    </div>
-                </header>
-
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>File</th>
-                                <th>Contents</th>
-                                <th>Size</th>
-                                <th>Created by</th>
-                                <th>Created</th>
-                                <th style="text-align:right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody data-table="backups"></tbody>
-                    </table>
-                    <div class="table-empty" data-table-empty="backups" hidden>No backups yet.</div>
-                </div>
-            </section>
+            @include('admin.panels.backups')
 
             <!-- Logs -->
-            <section data-panel="logs" hidden>
-                <header class="admin-topbar">
-                    <div>
-                        <h1>Logs &amp; errors</h1>
-                        <p>Console activity, security events, and system failures.</p>
-                    </div>
-                    <div class="admin-topbar__actions">
-                        <button type="button" class="btn btn--ghost btn--sm" data-admin-clear-logs>Clear shown logs</button>
-                    </div>
-                </header>
-
-                <div class="log-summary" aria-label="Log summary">
-                    <div class="log-summary__card log-summary__card--all">
-                        <span>All events</span>
-                        <strong data-log-summary="all">–</strong>
-                    </div>
-                    <div class="log-summary__card log-summary__card--info">
-                        <span>Info</span>
-                        <strong data-log-summary="info">–</strong>
-                    </div>
-                    <div class="log-summary__card log-summary__card--warning">
-                        <span>Warning</span>
-                        <strong data-log-summary="warning">–</strong>
-                    </div>
-                    <div class="log-summary__card log-summary__card--error">
-                        <span>Error</span>
-                        <strong data-log-summary="error">–</strong>
-                    </div>
-                </div>
-
-                <div class="toolbar">
-                    <div class="log-tabs" role="tablist" aria-label="Log level">
-                        <button type="button" class="log-tab is-active" data-log-level="all" role="tab" aria-selected="true">All <span data-log-count="all">–</span></button>
-                        <button type="button" class="log-tab" data-log-level="info" role="tab" aria-selected="false">Info <span data-log-count="info">–</span></button>
-                        <button type="button" class="log-tab" data-log-level="warning" role="tab" aria-selected="false">Warning <span data-log-count="warning">–</span></button>
-                        <button type="button" class="log-tab" data-log-level="error" role="tab" aria-selected="false">Error <span data-log-count="error">–</span></button>
-                    </div>
-                </div>
-
-                <div class="log-list" data-log-list></div>
-                <div class="table-empty" data-table-empty="logs" hidden>No log entries at this level.</div>
-            </section>
+            @include('admin.panels.logs')
         </main>
     </div>
 
@@ -1051,6 +273,7 @@
                     <select id="job-category" name="category" required>
                     <option value="deck">Deck Department</option>
                     <option value="engine">Engine Department</option>
+                    <option value="hotel">Hotel Department</option>
                     </select>
                     </div>
                 </div>
@@ -1096,11 +319,25 @@
                     <div class="field">
                         <label for="job-salary-min">Salary minimum (USD)</label>
                         <input id="job-salary-min" name="salary_min" type="number" min="0" placeholder="e.g. 5000">
+                        <span class="field__hint">Optional — leave both salary fields blank to show “Negotiable”.</span>
                     </div>
                     <div class="field">
                         <label for="job-salary-max">Salary maximum (USD)</label>
                         <input id="job-salary-max" name="salary_max" type="number" min="0" placeholder="e.g. 6000">
                     </div>
+                </div>
+
+                <div class="field">
+                    <label for="job-photo">Vacancy photo</label>
+                    <input id="job-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/tiff,image/gif">
+                    <div class="job-photo-preview" data-job-photo-preview hidden>
+                        <img alt="" data-job-photo-img>
+                    </div>
+                    <div class="job-photo-actions">
+                        <button type="button" class="btn btn--ghost btn--sm" data-job-photo-remove hidden>Remove photo</button>
+                        <span class="field__hint" data-job-photo-status>Optional. Compressed to WebP automatically.</span>
+                    </div>
+                    <input type="hidden" id="job-image" name="image">
                 </div>
 
                 <div class="form-grid form-grid--2">
@@ -1117,10 +354,17 @@
                 <div class="field">
                     <label for="job-status">Status</label>
                     <select id="job-status" name="status">
+                        <option value="pending">Pending review</option>
                         <option value="open">Open</option>
                         <option value="filled">Filled</option>
                         <option value="closed">Closed</option>
                     </select>
+                </div>
+
+                <div class="principal-submission" data-job-submission hidden>
+                    <strong>Submitted by principal</strong>
+                    <p data-job-submission-contact></p>
+                    <p data-job-submission-notes></p>
                 </div>
 
                 <button type="submit" class="btn btn--primary btn--block">Save vacancy</button>
@@ -1236,6 +480,10 @@
                         <input type="file" class="sr-only" data-slide-file="image" accept="image/*">
                     </div>
                     <input id="slide-image" name="image" placeholder="…or paste an image URL">
+                    <div class="inline-form__actions" style="margin-top:.5rem;align-items:center">
+                        <button type="button" class="btn btn--soft btn--sm" data-optimize-image-url>Optimize URL to WebP</button>
+                        <span class="muted-small" data-image-url-status>Download, resize, and compress once; the saved slide uses the local WebP.</span>
+                    </div>
                     <div class="slide-preview" data-slide-preview="image" hidden>
                         <img alt="" loading="lazy">
                         <button type="button" class="btn btn--ghost btn--sm" data-slide-clear="image">Remove</button>
@@ -1335,16 +583,318 @@
         </div>
     </div>
 
+    <!-- How to use -->
+    <div id="help-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title" aria-hidden="true">
+        <div class="modal__panel modal__panel--wide">
+            <button type="button" class="modal__close" data-modal-close="help-modal" aria-label="Close guide">
+                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <div class="modal__head">
+                <span class="eyebrow">Admin guide</span>
+                <h2 id="help-modal-title">How to use the console</h2>
+                <p>Alur data dari website publik ke admin, arti status, dan langkah harian.</p>
+            </div>
+            <div class="help-body">
+                <details open>
+                    <summary>Alur data: publik → admin</summary>
+                    <ol class="help-flow">
+                        <li><strong>Seafarer</strong> mendaftar lewat form di <code>/seafarers</code> atau modal homepage. Data masuk ke <strong>Seafarers</strong> dengan status <code>new</code> dan memicu notifikasi bell.</li>
+                        <li><strong>Principal / shipowner</strong> mengirim crew request lewat <code>/principals</code> atau modal homepage. Data masuk ke <strong>Crew Requests</strong> dengan status <code>new</code>.</li>
+                        <li>Admin membuka crew request, lalu klik <strong>Create vacancy</strong> untuk menerbitkan lowongan dengan data yang sudah terisi.</li>
+                        <li>Lowongan tampil di <code>/jobs</code> dan homepage. Seafarer yang tertarik klik <strong>Apply now</strong> lalu mengisi form registrasi.</li>
+                        <li>Admin memproses kandidat di <strong>Seafarers</strong> dan principal di <strong>Crew Requests</strong> sampai placement selesai.</li>
+                    </ol>
+                </details>
+                <details>
+                    <summary>Siapa membuat apa</summary>
+                    <ul class="help-list">
+                        <li><strong>Vacancies</strong> — dibuat admin, diproses admin.</li>
+                        <li><strong>Seafarers</strong> — dibuat publik; admin hanya mengubah status dan melihat CV.</li>
+                        <li><strong>Crew Requests</strong> — dibuat publik; admin mengubah status atau membuat vacancy dari request.</li>
+                        <li><strong>Site settings &amp; Maritime Insight</strong> — dibuat admin, langsung tampil di website.</li>
+                    </ul>
+                </details>
+                <details>
+                    <summary>Arti status</summary>
+                    <ul class="help-list">
+                        <li><strong>Vacancy:</strong> <code>open</code> → <code>filled</code> / <code>closed</code>.</li>
+                        <li><strong>Seafarer:</strong> <code>new</code> → <code>screening</code> → <code>verified</code> → <code>proposed</code>; <code>rejected</code> bila tidak lolos.</li>
+                        <li><strong>Crew request:</strong> <code>new</code> / <code>emergency</code> → <code>contacted</code> → <code>shortlisting</code> → <code>proposed</code> → <code>fulfilled</code> / <code>closed</code>.</li>
+                        <li><strong>Message:</strong> <code>unread</code> → <code>read</code> → <code>replied</code> / <code>archived</code>.</li>
+                    </ul>
+                </details>
+                <details>
+                    <summary>Langkah harian</summary>
+                    <ol class="help-flow">
+                        <li>Buka bell notifikasi untuk melihat seafarer dan crew request baru.</li>
+                        <li>Buka record, baca detail, lalu ubah status sesuai proses.</li>
+                        <li>Gunakan <strong>Create vacancy</strong> pada crew request untuk membuka lowongan.</li>
+                        <li>Balas principal lewat tombol email atau WhatsApp yang tersedia.</li>
+                    </ol>
+                </details>
+                <details>
+                    <summary>Input data manual</summary>
+                    <ul class="help-list">
+                        <li><strong>New seafarer</strong> dan <strong>New request</strong> membuat record langsung dari admin, tanpa menunggu form publik.</li>
+                        <li>Seafarer yang dibuat admin tidak punya file CV. Minta kandidat mendaftar lewat form publik bila CV diperlukan.</li>
+                        <li>Semua field bertanda <span class="req">*</span> wajib diisi.</li>
+                    </ul>
+                </details>
+                <details>
+                    <summary>Profil &amp; notifikasi</summary>
+                    <ul class="help-list">
+                        <li>Klik chip user di kanan atas → <strong>My profile</strong> untuk mengganti nama, email, dan password.</li>
+                        <li>Setiap user punya password sendiri. Admin bisa mengatur password lewat menu <strong>Users</strong>.</li>
+                        <li>Badge bell menghitung item baru sejak terakhir dibuka; state disimpan per browser.</li>
+                    </ul>
+                </details>
+            </div>
+        </div>
+    </div>
+
+    <!-- My profile -->
+    <div id="profile-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" aria-hidden="true">
+        <div class="modal__panel">
+            <button type="button" class="modal__close" data-modal-close="profile-modal" aria-label="Close profile">
+                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <div class="modal__head">
+                <span class="eyebrow">Account</span>
+                <h2 id="profile-modal-title">My profile</h2>
+                <p>Update your display name, email, or password.</p>
+            </div>
+            <form id="profile-form" class="modal__form" novalidate>
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label for="profile-name">Full name</label>
+                        <input id="profile-name" name="name" type="text" required autocomplete="name">
+                    </div>
+                    <div class="field">
+                        <label for="profile-email">Email</label>
+                        <input id="profile-email" name="email" type="email" required autocomplete="email">
+                    </div>
+                </div>
+                <div class="profile-meta">
+                    <span>Role: <strong data-profile-role>—</strong></span>
+                    <span>Status: <strong data-profile-status>—</strong></span>
+                </div>
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label for="profile-current-password">Current password</label>
+                        <input id="profile-current-password" type="password" autocomplete="current-password" placeholder="Required to change password">
+                    </div>
+                    <div class="field">
+                        <label for="profile-new-password">New password</label>
+                        <input id="profile-new-password" type="password" autocomplete="new-password" placeholder="Leave blank to keep current">
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="profile-confirm-password">Confirm new password</label>
+                    <input id="profile-confirm-password" type="password" autocomplete="new-password" placeholder="Repeat the new password">
+                </div>
+                <p class="field__note">Minimum 10 characters. Changing the password signs out your other sessions.</p>
+                <button type="submit" class="btn btn--primary btn--block">Save profile</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add seafarer -->
+    <div id="seafarer-create-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="seafarer-create-title" aria-hidden="true">
+        <div class="modal__panel modal__panel--wide">
+            <button type="button" class="modal__close" data-modal-close="seafarer-create-modal" aria-label="Close seafarer form">
+                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <div class="modal__head">
+                <span class="eyebrow">Manual entry</span>
+                <h2 id="seafarer-create-title">Add seafarer</h2>
+                <p>Create a seafarer record without waiting for the public form.</p>
+            </div>
+            <form id="seafarer-create-form" class="modal__form" novalidate>
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label for="seafarer-create-name">Full name <span class="req">*</span></label>
+                        <input id="seafarer-create-name" name="name" type="text" required autocomplete="name">
+                    </div>
+                    <div class="field">
+                        <label for="seafarer-create-email">Email <span class="req">*</span></label>
+                        <input id="seafarer-create-email" name="email" type="email" required autocomplete="email">
+                    </div>
+                </div>
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label for="seafarer-create-phone">Phone / WhatsApp <span class="req">*</span></label>
+                        <input id="seafarer-create-phone" name="phone" type="tel" required autocomplete="tel">
+                    </div>
+                    <div class="field">
+                        <label for="seafarer-create-rank">Applied rank <span class="req">*</span></label>
+                        <select id="seafarer-create-rank" name="applied_rank" required>
+                            <option value="">Select a rank</option>
+                            <option value="Master / Captain">Master / Captain</option>
+                            <option value="Chief Officer">Chief Officer</option>
+                            <option value="Second Officer">Second Officer</option>
+                            <option value="Third Officer">Third Officer</option>
+                            <option value="Fourth Officer">Fourth Officer</option>
+                            <option value="Deck Cadet">Deck Cadet</option>
+                            <option value="Bosun">Bosun</option>
+                            <option value="Able Seaman (AB)">Able Seaman (AB)</option>
+                            <option value="Ordinary Seaman (OS)">Ordinary Seaman (OS)</option>
+                            <option value="Deck Rating">Deck Rating</option>
+                            <option value="Chief Engineer">Chief Engineer</option>
+                            <option value="Second Engineer">Second Engineer</option>
+                            <option value="Third Engineer">Third Engineer</option>
+                            <option value="Fourth Engineer">Fourth Engineer</option>
+                            <option value="Fifth Engineer">Fifth Engineer</option>
+                            <option value="Engine Cadet">Engine Cadet</option>
+                            <option value="ETO">ETO</option>
+                            <option value="Electrician">Electrician</option>
+                            <option value="Fitter">Fitter</option>
+                            <option value="Motorman">Motorman</option>
+                            <option value="Oiler">Oiler</option>
+                            <option value="Wiper">Wiper</option>
+                            <option value="Engine Rating">Engine Rating</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label for="seafarer-create-vessel">Vessel experience</label>
+                        <select id="seafarer-create-vessel" name="vessel_experience">
+                            <option value="Container Vessel">Container Vessel</option>
+                            <option value="Bulk Carrier">Bulk Carrier</option>
+                            <option value="General Cargo">General Cargo</option>
+                            <option value="Oil / Product Tanker">Oil / Product Tanker</option>
+                            <option value="Chemical Tanker">Chemical Tanker</option>
+                            <option value="LNG / LPG Carrier">LNG / LPG Carrier</option>
+                            <option value="Offshore Vessel">Offshore Vessel</option>
+                            <option value="Tugboat">Tugboat</option>
+                            <option value="Supply Vessel (PSV / AHTS)">Supply Vessel (PSV / AHTS)</option>
+                            <option value="Passenger / Cruise Ship">Passenger / Cruise Ship</option>
+                            <option value="Ferry / Ro-Ro">Ferry / Ro-Ro</option>
+                            <option value="Yacht">Yacht</option>
+                            <option value="Fishing Vessel">Fishing Vessel</option>
+                            <option value="Other Vessel">Other Vessel</option>
+                            <option value="No Experience">No Experience</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="seafarer-create-status">Status</label>
+                        <select id="seafarer-create-status" name="status">
+                            <option value="new">New</option>
+                            <option value="screening">Screening</option>
+                            <option value="verified">Verified</option>
+                            <option value="proposed">Proposed</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                </div>
+                <fieldset class="check-grid">
+                    <legend>Valid documents</legend>
+                    <label class="check"><input type="checkbox" name="certifications" value="Passport" checked> Passport</label>
+                    <label class="check"><input type="checkbox" name="certifications" value="Seaman's Book" checked> Seaman's Book</label>
+                    <label class="check"><input type="checkbox" name="certifications" value="BST (Basic Safety Training)" checked> BST</label>
+                    <label class="check"><input type="checkbox" name="certifications" value="Medical Certificate (Fit for Sea Service)"> Medical</label>
+                </fieldset>
+                <div class="field">
+                    <label for="seafarer-create-notes">Notes</label>
+                    <textarea id="seafarer-create-notes" name="notes" rows="3" placeholder="Internal screening notes"></textarea>
+                </div>
+                <button type="submit" class="btn btn--primary btn--block">Save seafarer</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add crew request -->
+    <div id="crew-request-create-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="crew-request-create-title" aria-hidden="true">
+        <div class="modal__panel modal__panel--wide">
+            <button type="button" class="modal__close" data-modal-close="crew-request-create-modal" aria-label="Close crew request form">
+                <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <div class="modal__head">
+                <span class="eyebrow">Manual entry</span>
+                <h2 id="crew-request-create-title">Add crew request</h2>
+                <p>Create a principal request directly from the console.</p>
+            </div>
+            <form id="crew-request-create-form" class="modal__form" novalidate>
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label for="request-create-company">Company name <span class="req">*</span></label>
+                        <input id="request-create-company" name="company_name" type="text" required autocomplete="organization">
+                    </div>
+                    <div class="field">
+                        <label for="request-create-email">Contact email <span class="req">*</span></label>
+                        <input id="request-create-email" name="email" type="email" required autocomplete="email">
+                    </div>
+                </div>
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label for="request-create-vessel">Vessel type <span class="req">*</span></label>
+                        <select id="request-create-vessel" name="vessel_type" required>
+                            <option value="Container Vessel">Container Vessel</option>
+                            <option value="Bulk Carrier">Bulk Carrier</option>
+                            <option value="General Cargo">General Cargo</option>
+                            <option value="Oil / Product Tanker">Oil / Product Tanker</option>
+                            <option value="Chemical Tanker">Chemical Tanker</option>
+                            <option value="LNG / LPG Carrier">LNG / LPG Carrier</option>
+                            <option value="Offshore Vessel">Offshore Vessel</option>
+                            <option value="Tugboat">Tugboat</option>
+                            <option value="Supply Vessel (PSV / AHTS)">Supply Vessel (PSV / AHTS)</option>
+                            <option value="Passenger / Cruise Ship">Passenger / Cruise Ship</option>
+                            <option value="Ferry / Ro-Ro">Ferry / Ro-Ro</option>
+                            <option value="Yacht">Yacht</option>
+                            <option value="Fishing Vessel">Fishing Vessel</option>
+                            <option value="Other Vessel">Other Vessel</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="request-create-joining">Target joining date <span class="req">*</span></label>
+                        <input id="request-create-joining" name="joining_date" type="date" required>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="request-create-ranks">Required ranks and quantity <span class="req">*</span></label>
+                    <textarea id="request-create-ranks" name="required_ranks" rows="3" required placeholder="e.g. 1 Chief Engineer, 2 Able Seaman (AB)"></textarea>
+                </div>
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label for="request-create-duration">Contract duration</label>
+                        <input id="request-create-duration" name="contract_duration" type="text" placeholder="e.g. 4 months">
+                    </div>
+                    <div class="field">
+                        <label for="request-create-flag">Flag state</label>
+                        <input id="request-create-flag" name="flag_state" type="text" placeholder="e.g. Panama">
+                    </div>
+                </div>
+                <div class="form-grid form-grid--2">
+                    <div class="field">
+                        <label for="request-create-status">Status</label>
+                        <select id="request-create-status" name="status">
+                            <option value="new">New</option>
+                            <option value="contacted">Contacted</option>
+                            <option value="shortlisting">Shortlisting</option>
+                            <option value="proposed">Proposed</option>
+                            <option value="fulfilled">Fulfilled</option>
+                            <option value="closed">Closed</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="request-create-notes">Notes</label>
+                        <textarea id="request-create-notes" name="notes" rows="2" placeholder="Internal notes"></textarea>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn--primary btn--block">Save request</button>
+            </form>
+        </div>
+    </div>
+
     <script>
-        window.ARDSON_ADMIN_CONFIG = { apiBase: '/api/v1/admin', login: 'login.html' };
+        window.ARDSON_ADMIN_CONFIG = { apiBase: '/api/v1/admin', login: '/admin/login' };
         window.ARDSON_ADMIN_TOKEN = sessionStorage.getItem('ardson_admin_token');
         if (!window.ARDSON_ADMIN_TOKEN) {
-            window.location.replace('login.html');
+            window.location.replace('/admin/login');
         }
     </script>
-    <script src="../js/catalog.js" defer></script>
-    <script src="../js/sanitize.js" defer></script>
-    <script src="../js/admin.js" defer></script>
+    <script src="../js/sanitize.min.js?v=0ab2235321" defer></script>
+    <script src="../js/admin-utils.min.js?v=a6bf817fcb" defer></script>
+    <script src="../js/admin.min.js?v=e8f2b77e48" defer></script>
 </body>
 </html>
-@endverbatim

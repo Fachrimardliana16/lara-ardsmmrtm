@@ -19,9 +19,11 @@ final class RateLimiter
         $handle = @fopen($file, 'c+');
         if ($handle === false) {
             Logger::file('Rate limiter could not open ' . $file);
-            self::headers($max, $max, $window);
-            return true;
+            // Fail closed: an unavailable limiter must not disable protection.
+            header('Retry-After: ' . max(1, $window));
+            return false;
         }
+        @chmod($file, 0600);
 
         try {
             if (!flock($handle, LOCK_EX)) {
@@ -71,6 +73,15 @@ final class RateLimiter
             self::headers($max, 0, max(0, $state['reset'] - time()));
         }
         return $allowed;
+    }
+
+    /** Removes a bucket after a successful sign-in. */
+    public static function clear(string $bucket, string $ip): void
+    {
+        $file = self::file($bucket, $ip);
+        if (is_file($file)) {
+            @unlink($file);
+        }
     }
 
     /** Consumes a slot after the fact (failed login attempts). */

@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, pdo_sqlite, openssl, fileinfo
+          coverage: none
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Lint PHP
+        run: |
+          find app public/api routes config -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Check JavaScript syntax
+        run: |
+          for file in public/js/*.js; do node --check "$file"; done
+
+      - name: Run tests
+        run: php artisan test
+
+      - name: Reject committed secrets
+        run: |
+          if git grep -nE '(^|[^A-Za-z])(cv_key|backup_key|admin_password_hash)[^A-Za-z].*[0-9a-f]{32}' -- ':!docs' ':!*.md'; then
+            echo "Potential secret found in tracked files."
+            exit 1
+          fi

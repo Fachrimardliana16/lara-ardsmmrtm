@@ -7,11 +7,8 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#062a44">
     <title>Admin Sign In — Ardson Maritime</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/styles.css">
-    <link rel="stylesheet" href="../css/admin-mobile.css">
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../css/styles.min.css?v=6ceeef0d5e">
     <style>
         body { background: var(--sea-950); }
         .auth-wrap {
@@ -51,6 +48,7 @@
         }
         .auth-card p { color: var(--ink-soft); font-size: 0.9rem; margin: 0 0 1.75rem; }
         .auth-card .btn { margin-top: 1.25rem; }
+        @media (max-width: 480px) { .auth-card { padding: 1.75rem 1.35rem; } .auth-card h1 { font-size: 1.7rem; } }
         .auth-meta {
             position: absolute;
             bottom: 1.5rem;
@@ -60,17 +58,6 @@
             font-size: 0.75rem;
             letter-spacing: 0.04em;
         }
-        .auth-demo {
-            margin-top: 1.5rem;
-            padding: 0.8rem 0.9rem;
-            background: var(--sea-50);
-            border: 1px solid var(--sea-200);
-            border-radius: var(--r-sm);
-            font-size: 0.75rem;
-            color: var(--ink-soft);
-            line-height: 1.6;
-        }
-        .auth-demo code { font-family: "SF Mono", ui-monospace, Menlo, monospace; color: var(--sea-700); }
     </style>
 </head>
 <body>
@@ -90,8 +77,8 @@
             <form id="admin-login-form" novalidate>
                 <div class="form-grid">
                     <div class="field">
-                        <label for="admin-user">Email or username</label>
-                        <input id="admin-user" name="user" type="text" required autocomplete="username" placeholder="admin@ardsonmaritime.com">
+                        <label for="admin-user">Email address</label>
+                        <input id="admin-user" name="user" type="email" required autocomplete="username" placeholder="you@example.com">
                     </div>
                     <div class="field">
                         <label for="admin-pass">Password</label>
@@ -101,10 +88,6 @@
                 <button type="submit" class="btn btn--primary btn--block" id="admin-login-btn">Sign in</button>
             </form>
 
-            <div class="auth-demo">
-                <strong>Demo credentials</strong> — configured via <code>ADMIN_USER</code> / <code>ADMIN_PASSWORD</code>.<br>
-                Default: <code>admin@ardsonmaritime.com</code> / <code>ardson-admin-2026</code>
-            </div>
         </div>
 
         <p class="auth-meta">&copy; <span data-year>2026</span> Ardson Maritime Career Center · Internal system</p>
@@ -113,12 +96,15 @@
     <div id="toast-container" class="toast-container" role="region" aria-live="polite" aria-label="Notifications"></div>
 
     <script>
-        window.ARDSON_ADMIN_CONFIG = { apiBase: '/api/v1/admin', home: 'index.html' };
+        window.ARDSON_ADMIN_CONFIG = { apiBase: '/api/v1/admin', home: '/admin/index.html' };
         if (sessionStorage.getItem('ardson_admin_token')) {
-            window.location.replace('index.html');
+            window.location.replace('/admin/index.html');
         }
+        document.querySelectorAll('[data-year]').forEach((el) => {
+            el.textContent = String(new Date().getFullYear());
+        });
     </script>
-    <script src="../js/admin.js" defer></script>
+    <script src="../js/admin-login.min.js?v=e510353f0e" defer></script>
 </body>
 </html>
 @endverbatim

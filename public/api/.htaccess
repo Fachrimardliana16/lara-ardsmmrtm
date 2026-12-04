@@ -1,16 +1,13 @@
 # ---------------------------------------------------------------
-# Ardson Maritime — routing API + proteksi folder
-# Letakkan file ini di: public_html/beta/api/.htaccess
+# Ardson Maritime API routing and static-file denies.
+# Server-level rules are still required for Nginx and for any
+# deployment that does not honor .htaccess (php artisan serve).
 # ---------------------------------------------------------------
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Endpoint admin punya front controller sendiri
-    RewriteRule ^admin/v[0-9]+/(.*)$ admin.php [QSA,L]
-    RewriteRule ^admin/(.*)$ admin.php [QSA,L]
-
-    # Sisanya ke API publik
+    # Existing files are served only if they are not explicitly denied below.
     RewriteCond %{REQUEST_FILENAME} -f
     RewriteCond %{REQUEST_URI} !/index\.php$
     RewriteRule ^ - [L]
@@ -21,8 +18,8 @@
     RewriteRule ^ index.php [QSA,L]
 </IfModule>
 
-# Jangan pernah menyajikan berkas konfigurasi, pustaka, atau SQL
-<FilesMatch "\.(php\.example|sql|sqlite|md|log|ini)$">
+# Never serve configuration, SQL, database, log, lock, markdown or JSON files.
+<FilesMatch "(^\.|\.(php\.example|sql|sqlite|sqlite-wal|sqlite-shm|md|log|ini|json|lock|dist|bak|old|orig|example)$)">
     Require all denied
 </FilesMatch>
 
@@ -34,20 +31,9 @@
     Require all denied
 </Files>
 
-<Files "lib.php">
+# Legacy entry points were removed; deny them explicitly.
+<FilesMatch "^(admin|lib|make-admin|install|import|diag)\.php$">
     Require all denied
-</Files>
-
-<Files "make-admin.php">
-    Require all denied
-</Files>
-
-<Files "import.php">
-    Require all denied
-</Files>
-
-<Files "diag.php">
-    Require all denied
-</Files>
+</FilesMatch>
 
 Options -Indexes

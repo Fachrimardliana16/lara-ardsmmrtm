@@ -123,4 +123,7 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    // Tampilkan penanda "Data belum ada" untuk konten dinamis kosong.
+    'audit_empty' => env('ARD_AUDIT_EMPTY', false),
+
 ];

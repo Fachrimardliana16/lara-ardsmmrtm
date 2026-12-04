@@ -20,6 +20,12 @@
        ------------------------------------------------------------ */
     const FB = window.ARD_FALLBACK || {};
 
+    /* Audit mode: anggap semua data dinamis kosong, tampilkan penanda
+       "Data belum ada" alih-alih konten fallback. Diaktifkan oleh middleware
+       lewat ?audit=empty atau ARD_AUDIT_EMPTY=true di .env. */
+    const AUDIT = window.ARDSON_AUDIT_EMPTY === true;
+    const AUDIT_TEXT = AUDIT ? 'No data yet' : 'Not available';
+
     /** Ambil nilai pertama yang tidak kosong. */
     function pick(...values) {
         for (const v of values) {
@@ -64,11 +70,31 @@
      * escaping does not stop a `javascript:` URL. Only allow normal web,
      * mail and phone schemes plus relative paths.
      */
+    /** Downscale non-hero Unsplash artwork without changing its aspect. */
+    function cardImageUrl(value) {
+        const safe = safeUrl(value, '');
+        if (!safe) return '';
+        try {
+            const url = new URL(safe, window.location.href);
+            if (url.hostname === 'images.unsplash.com') {
+                url.searchParams.set('q', '68');
+                url.searchParams.set('w', '768');
+            }
+            return url.href;
+        } catch (_e) {
+            return safe;
+        }
+    }
+
     function safeUrl(value, fallback = '#') {
         const url = String(value == null ? '' : value).trim();
         if (!url) return fallback;
-        const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(url);
-        if (hasScheme && !/^(https?:|mailto:|tel:)/i.test(url)) return fallback;
+        // Browsers strip tabs/newlines and control characters from URL
+        // schemes, so check the compacted form before trusting it.
+        const compact = url.replace(/[\u0000- \u007F]+/g, '').toLowerCase();
+        if (/^(javascript|data|vbscript):/.test(compact)) return fallback;
+        const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(compact);
+        if (hasScheme && !/^(https?:|mailto:|tel:)/.test(compact)) return fallback;
         return url;
     }
 
@@ -106,6 +132,24 @@
         if (el) el.textContent = String(value);
     }
 
+    /** Nilai data yang kosong diganti penanda, bukan fallback HTML. */
+    function dataText(value) {
+        if (value === null || value === undefined) return AUDIT_TEXT;
+        if (typeof value === 'string' && value.trim() === '') return AUDIT_TEXT;
+        return value;
+    }
+
+    function setDataText(sel, value) {
+        setText(sel, dataText(value));
+    }
+
+    function setMapPlaceholder() {
+        $$('[data-site-map]').forEach((el) => {
+            el.removeAttribute('src');
+            el.setAttribute('srcdoc', '<!doctype html><html><body style="margin:0;display:grid;place-items:center;height:100%;font:600 14px system-ui,sans-serif;color:#64748b;background:#f1f5f9">' + AUDIT_TEXT + '</body></html>');
+        });
+    }
+
     function applySiteMap(site) {
         if (site.latitude == null || site.longitude == null) return;
         const lat = Number(site.latitude);
@@ -116,7 +160,10 @@
             + (lng - d).toFixed(4) + '%2C' + (lat - d).toFixed(4) + '%2C'
             + (lng + d).toFixed(4) + '%2C' + (lat + d).toFixed(4)
             + '&layer=mapnik&marker=' + lat + '%2C' + lng;
-        $$('[data-site-map]').forEach((el) => el.setAttribute('src', src));
+        $$('[data-site-map]').forEach((el) => {
+            el.removeAttribute('srcdoc');
+            el.setAttribute('src', src);
+        });
     }
 
     function applyCanonical(site) {
@@ -174,27 +221,20 @@
     }
 
     function applySite(siteInput) {
-        const site = withFallback(siteInput || {}, FB.site);
-        if (!site) return;
+        const site = siteInput || {};
 
-        setText('[data-site-name]', site.name);
-        setText('[data-site-tagline]', site.tagline);
+        setDataText('[data-site-name]', site.name);
+        setDataText('[data-site-tagline]', site.tagline);
 
-        // Lettered brand mark falls back to the first letter of the name.
-        const mark = site.logo ? null : (site.name || 'A').trim().charAt(0).toUpperCase();
-        if (mark) setText('[data-site-mark]', mark);
-        if (site.name) {
-            const footerName = [site.name, site.tagline].filter(Boolean).join(' ');
-            setText('[data-site-footer-name]', footerName);
-            setAttr('.brand', 'aria-label', footerName);
-        }
+        // Lettered brand mark: initial of the site name, or "?" when empty.
+        const mark = site.logo ? null : (site.name || '').trim().charAt(0).toUpperCase();
+        setText('[data-site-mark]', mark || '?');
 
-        if (site.description) {
-            setAttr('meta[name="description"]', 'content', site.description);
-            setAttr('meta[property="og:description"]', 'content', site.description);
-            setAttr('meta[name="twitter:description"]', 'content', site.description);
-            setText('[data-site-description]', site.description);
-        }
+        const footerName = [site.name, site.tagline].filter(Boolean).join(' ');
+        setText('[data-site-footer-name]', footerName || AUDIT_TEXT);
+
+        setDataText('[data-site-description]', site.description);
+        // Never overwrite page-specific descriptions with the global one.
         if (site.name) {
             setAttr('meta[property="og:site_name"]', 'content', site.name);
         }
@@ -218,35 +258,32 @@
             });
         }
 
-        if (site.email) {
-            setText('[data-site-email]', site.email);
-            setAttr('[data-site-email-link]', 'href', 'mailto:' + site.email);
-            setAttr('[data-contact-email]', 'href', 'mailto:' + site.email);
-            setText('[data-contact-email]', site.email);
-        }
+        setText('[data-site-email]', site.email || AUDIT_TEXT);
+        setText('[data-contact-email]', site.email || AUDIT_TEXT);
+        setAttr('[data-site-email-link]', 'href', site.email ? 'mailto:' + site.email : '#');
+        setAttr('[data-contact-email]', 'href', site.email ? 'mailto:' + site.email : '#');
 
-        if (site.phone) {
-            setText('[data-site-phone]', site.phone);
-            setText('[data-contact-phone]', site.phone);
-        }
-        if (site.phone_link) {
-            const tel = 'tel:' + site.phone_link;
-            setAttr('[data-site-phone-link]', 'href', tel);
-            setAttr('[data-contact-phone]', 'href', tel);
-            // Some pages render the duty-line number as an anchor tagged
-            // directly with data-site-phone; keep those hrefs in sync too.
-            $$('[data-site-phone]').forEach((el) => {
-                if (el.tagName === 'A') el.setAttribute('href', tel);
-            });
-            setAttr('[data-contact-whatsapp]', 'href', 'https://wa.me/' + site.phone_link.replace(/[^\d]/g, ''));
-            setText('[data-contact-whatsapp]', site.phone);
-        }
+        setText('[data-site-phone]', site.phone || AUDIT_TEXT);
+        setText('[data-contact-phone]', site.phone || AUDIT_TEXT);
+        setText('[data-contact-whatsapp]', site.phone || AUDIT_TEXT);
 
-        if (site.address) {
-            setText('[data-site-address]', site.address);
-            setText('[data-contact-address]', site.address);
-        }
-        if (site.hours) setText('[data-site-hours]', site.hours);
+        const tel = site.phone_link ? 'tel:' + site.phone_link : '#';
+        setAttr('[data-site-phone-link]', 'href', tel);
+        setAttr('[data-contact-phone]', 'href', tel);
+        // Some pages render the duty-line number as an anchor tagged
+        // directly with data-site-phone; keep those hrefs in sync too.
+        $$('[data-site-phone]').forEach((el) => {
+            if (el.tagName === 'A') el.setAttribute('href', tel);
+        });
+        setAttr(
+            '[data-contact-whatsapp]',
+            'href',
+            site.phone_link ? 'https://wa.me/' + site.phone_link.replace(/[^\d]/g, '') : '#'
+        );
+
+        setDataText('[data-site-address]', site.address);
+        setDataText('[data-contact-address]', site.address);
+        setDataText('[data-site-hours]', site.hours);
 
         if (site.city) setAttr('meta[name="geo.placename"]', 'content', site.city + (site.region ? ', ' + site.region : ''));
         if (site.latitude != null && site.longitude != null) {
@@ -254,23 +291,40 @@
             setAttr('meta[name="ICBM"]', 'content', site.latitude + ', ' + site.longitude);
         }
 
+        // Start from disabled socials, then enable the ones with a URL.
+        $$('[data-social]').forEach((el) => {
+            el.setAttribute('href', '#');
+            el.setAttribute('aria-disabled', 'true');
+            el.removeAttribute('target');
+            el.removeAttribute('rel');
+        });
         const social = site.social || {};
         Object.keys(social).forEach((key) => {
             const url = social[key];
             $$('[data-social="' + key + '"]').forEach((el) => {
-                if (url) {
-                    el.setAttribute('href', url);
+                const safe = url ? safeUrl(url, '') : '';
+                if (safe) {
+                    el.setAttribute('href', safe);
                     el.setAttribute('rel', 'noopener noreferrer');
                     el.setAttribute('target', '_blank');
                     el.removeAttribute('aria-disabled');
+                    el.hidden = false;
                 } else {
-                    el.setAttribute('href', '#');
+                    // Do not leave dead links keyboard-focusable.
+                    el.removeAttribute('href');
+                    el.removeAttribute('aria-label');
                     el.setAttribute('aria-disabled', 'true');
+                    el.hidden = true;
                 }
             });
         });
 
-        applySiteMap(site);
+        if (site.latitude != null && site.longitude != null) {
+            applySiteMap(site);
+        } else {
+            setMapPlaceholder();
+        }
+
         applyCanonical(site);
         applyStructuredData(site);
     }
@@ -352,7 +406,7 @@
     }
 
     /** Build one slide element. Returns a container ready to mount. */
-    function buildSlide(slide) {
+    function buildSlide(slide, index = 0) {
         const el = document.createElement('div');
         el.className = 'hero-slide hero-slide--' + (slide.type || 'image');
         el.setAttribute('data-slide-type', slide.type || 'image');
@@ -387,16 +441,45 @@
             if (slide.image) {
                 const src = safeUrl(slide.image, '');
                 if (src) {
-                    img.setAttribute('src', src);
-                    if (src.includes('.webp')) {
-                        img.setAttribute('srcset', src.replace(/\.webp$/, '-1200.webp') + ' 1200w, ' + src + ' 2400w');
+                    // Hero artwork is decorative and full-bleed; q=80 is
+                    // visually indistinguishable at these widths and smaller.
+                    const optimized = /[?&]q=\d+\b/.test(src)
+                        ? src.replace(/([?&])q=\d+\b/, '$1q=80')
+                        : src;
+                    const displaySrc = /[?&]w=2400\b/.test(optimized)
+                        ? optimized.replace(/([?&])w=2400\b/, '$1w=1600')
+                        : optimized;
+                    if (index === 0) img.setAttribute('src', displaySrc);
+                    else img.dataset.heroSrc = displaySrc;
+                    if (optimized.includes('.webp')) {
+                        const stem = optimized.replace(/-1200\.webp$/, '').replace(/\.webp$/, '');
+                        const candidates = /\/uploads\/hero\/hero-/.test(optimized)
+                            ? [stem + '-800.webp 800w', stem + '-1200.webp 1200w', stem + '.webp 1600w']
+                            : [optimized + ' 1200w'];
+                        const srcset = candidates.join(', ');
+                        if (index === 0) img.setAttribute('srcset', srcset);
+                        else img.dataset.heroSrcset = srcset;
+                        img.setAttribute('sizes', '100vw');
+                    } else if (/[?&]w=2400\b/.test(optimized)) {
+                        const widths = [640, 960, 1280, 1600, 1920];
+                        const srcset = widths.map((width) => optimized.replace(/([?&])w=2400\b/, '$1w=' + width) + ' ' + width + 'w').join(', ');
+                        if (index === 0) img.setAttribute('srcset', srcset);
+                        else img.dataset.heroSrcset = srcset;
                         img.setAttribute('sizes', '100vw');
                     }
                 }
             }
             img.setAttribute('alt', '');
-            img.setAttribute('loading', 'eager');
-            img.setAttribute('fetchpriority', 'high');
+            // Only the first slide is the LCP candidate. Defer the rest until
+            // their slide is activated; lazy-loading alone still fetches them
+            // because every slide occupies the same viewport.
+            img.setAttribute('loading', index === 0 ? 'eager' : 'lazy');
+            img.setAttribute('fetchpriority', index === 0 ? 'high' : 'low');
+            img.setAttribute('decoding', 'async');
+            if (index > 0 && img.hasAttribute('srcset')) {
+                img.dataset.heroSrcset = img.getAttribute('srcset');
+                img.removeAttribute('srcset');
+            }
             el.appendChild(img);
         }
 
@@ -418,7 +501,7 @@
         // Wipe the static image placeholder before inserting live slides.
         bg.innerHTML = '';
 
-        slides.forEach((slide) => bg.appendChild(buildSlide(slide)));
+        slides.forEach((slide, index) => bg.appendChild(buildSlide(slide, index)));
 
         const dots = $('[data-hero-dots]', root);
         if (dots) {
@@ -456,16 +539,21 @@
             this.current = 0;
             this.timer = null;
             this.hovering = false;
+            this.userPaused = false;
             this.reduced = reduceMotion;
 
             this.bg = $('[data-hero-slides]', root);
             this.dots = $$('[data-slide-dot]', root);
             this.prevBtn = $('[data-hero-prev]', root);
             this.nextBtn = $('[data-hero-next]', root);
+            this.pauseBtn = $('[data-hero-pause]', root);
 
             this.copyEl = $('[data-hero-eyebrow]', root)?.closest('.hero__copy');
 
             this.bind();
+            if (this.pauseBtn && !flagOn(this.options.autoplay)) {
+                this.pauseBtn.hidden = true;
+            }
             this.goTo(0, true);
         }
 
@@ -480,6 +568,17 @@
 
             if (this.prevBtn) this.prevBtn.addEventListener('click', () => { this.prev(); this.restartTimer(); });
             if (this.nextBtn) this.nextBtn.addEventListener('click', () => { this.next(); this.restartTimer(); });
+            if (this.pauseBtn) {
+                this.pauseBtn.addEventListener('click', () => {
+                    this.userPaused = !this.userPaused;
+                    this.pauseBtn.setAttribute('aria-pressed', this.userPaused ? 'true' : 'false');
+                    this.pauseBtn.setAttribute('aria-label', this.userPaused ? 'Play slideshow' : 'Pause slideshow');
+                    const label = $('[data-hero-pause-label]', this.pauseBtn);
+                    if (label) label.textContent = this.userPaused ? 'Play' : 'Pause';
+                    if (this.userPaused) this.stopTimer();
+                    else this.startTimer();
+                });
+            }
 
             // Pause when the user is about to interact with the hero.
             this.root.addEventListener('mouseenter', () => { this.hovering = true; });
@@ -516,6 +615,16 @@
                 const on = i === this.current;
                 el.classList.toggle('is-active', on);
                 el.setAttribute('aria-hidden', on ? 'false' : 'true');
+                const image = el.querySelector('img[data-hero-src]');
+                if (on && image) {
+                    image.setAttribute('src', image.dataset.heroSrc);
+                    if (image.dataset.heroSrcset) {
+                        image.setAttribute('srcset', image.dataset.heroSrcset);
+                        image.setAttribute('sizes', '100vw');
+                    }
+                    image.removeAttribute('data-hero-src');
+                    image.removeAttribute('data-hero-srcset');
+                }
                 const video = el.querySelector('video');
                 if (video) {
                     if (on) {
@@ -535,10 +644,10 @@
                 void this.copyEl.offsetWidth;
                 this.copyEl.classList.add('is-swapping');
             }
-            setText('[data-hero-eyebrow]', slide.eyebrow);
-            setText('[data-hero-title]', slide.title);
-            setText('[data-hero-accent]', slide.title_accent);
-            setText('[data-hero-lede]', slide.lede);
+            setText('[data-hero-eyebrow]', slide.eyebrow ? String(slide.eyebrow) : AUDIT_TEXT);
+            $$('[data-hero-title]').forEach((el) => { el.textContent = slide.title ? String(slide.title) : AUDIT_TEXT; });
+            $$('[data-hero-accent]').forEach((el) => { el.textContent = slide.title_accent ? String(slide.title_accent) : ''; });
+            setText('[data-hero-lede]', slide.lede ? String(slide.lede) : AUDIT_TEXT);
             setText('[data-hero-badge-title]', slide.badge_title);
             setText('[data-hero-badge-text]', slide.badge_text);
             syncHeroBadge(this.root);
@@ -559,6 +668,7 @@
 
         startTimer() {
             this.stopTimer();
+            if (this.userPaused) return;
             if (!flagOn(this.options.autoplay) || this.slides.length < 2) return;
             if (this.reduced) return;
             const slide = this.slides[this.current];
@@ -586,9 +696,13 @@
     }
 
     function applyHero(hero) {
-        if (!hero) return;
         const root = $('[data-hero]');
         if (!root) return;
+
+        if (!hero || Object.keys(hero).length === 0) {
+            applyAuditHero();
+            return;
+        }
 
         setHeroControls(root, hero);
 
@@ -601,7 +715,7 @@
         if (slides.length) {
             applyHeroSlides(root, hero, slides);
         } else {
-            applyHeroFallback(hero);
+            applyAuditHero();
         }
     }
 
@@ -626,32 +740,31 @@
     ];
 
     function applyBlockHead(key, block) {
-        if (!block) return;
         const head = $('[data-blockhead="' + key + '"]');
         if (!head) return;
-        setTextIn(head, '.eyebrow', block.eyebrow);
-        setTextIn(head, 'h2', block.title);
-        setTextIn(head, 'p', block.lede);
+        const data = block || {};
+        setTextIn(head, '.eyebrow', dataText(data.eyebrow));
+        setTextIn(head, 'h2', dataText(data.title));
+        if (head.querySelector('p')) setTextIn(head, 'p', dataText(data.lede));
         const link = $('[data-blockhead-link="' + key + '"]');
         if (link) {
-            if (block.link_label) setLabel(link, block.link_label);
-            if (block.link_href) link.setAttribute('href', safeUrl(block.link_href));
+            setLabel(link, dataText(data.link_label));
+            link.setAttribute('href', data.link_href ? safeUrl(data.link_href) : '#');
         }
     }
 
     function applyAudience(blockInput) {
-        const block = withFallback(blockInput || {}, FB.audience);
-        block.items = listOr(blockInput && blockInput.items, FB.audience.items);
-        applyBlockHead('audience', block);
+        const block = blockInput || {};
+        const items = Array.isArray(block.items) ? block.items : [];
+        applyBlockHead('audience', blockInput);
         const root = $('[data-block="audience"]');
-        if (!root || !Array.isArray(block.items) || !block.items.length) return;
-        root.innerHTML = block.items.map((item, i) => {
+        if (!root) return;
+        if (!items.length) {
+            root.innerHTML = auditBox();
+            return;
+        }
+        root.innerHTML = items.map((item, i) => {
             const id = item.key || (i === 0 ? 'seafarers' : 'principals');
-            // Gambar: pakai isian admin, jika kosong ambil gambar cadangan.
-            const fbImg = id === 'principals'
-                ? (FB.images && FB.images.audiencePrincipals)
-                : (FB.images && FB.images.audienceSeafarers);
-            const itemImg = pick(item.image, fbImg);
             const modal = id === 'principals' ? 'principal-modal' : 'seafarer-modal';
             const bullets = (item.bullets || []).map((bullet) => {
                 const linkified = id === 'principals' && /emergency/i.test(bullet)
@@ -662,137 +775,137 @@
             return `
                 <div id="${esc(id)}" class="audience__card reveal is-visible">
                     <div>
-                        <span class="audience__tag">${esc(item.tag)}</span>
-                        ${item.image ? `<div class="audience__media"><img src="${esc(safeUrl(itemImg, ''))}" alt="" loading="lazy"></div>` : ''}
-                        <h3>${esc(item.title)}</h3>
-                        <p>${esc(item.text)}</p>
+                        <span class="audience__tag">${esc(item.tag || AUDIT_TEXT)}</span>
+                        ${item.image ? `<div class="audience__media"><img src="${esc(cardImageUrl(item.image))}" alt="" loading="lazy"></div>` : ''}
+                        <h3>${esc(item.title || AUDIT_TEXT)}</h3>
+                        <p>${esc(item.text || AUDIT_TEXT)}</p>
                         <ul class="feature-list">${bullets}</ul>
                     </div>
                     <div class="audience__actions">
-                        <button type="button" data-open-modal="${modal}" class="btn btn--primary btn--block">${esc(item.primary_label)}</button>
-                        <a href="${esc(safeUrl(item.secondary_href, '#'))}" class="btn btn--ghost btn--block btn--sm">${esc(item.secondary_label)}</a>
+                        <button type="button" data-open-modal="${modal}" class="btn btn--primary btn--block">${esc(item.primary_label || AUDIT_TEXT)}</button>
+                        <a href="${esc(safeUrl(item.secondary_href, '#'))}" class="btn btn--ghost btn--block btn--sm">${esc(item.secondary_label || AUDIT_TEXT)}</a>
                     </div>
                 </div>`;
         }).join('');
     }
 
     function applyTrust(blockInput) {
-        const block = withFallback(blockInput || {}, FB.trust);
-        block.items = listOr(blockInput && blockInput.items, FB.trust.items);
-        applyBlockHead('trust', block);
+        const block = blockInput || {};
+        const items = Array.isArray(block.items) ? block.items : [];
+        applyBlockHead('trust', blockInput);
         const root = $('[data-block="trust"]');
-        if (!root || !Array.isArray(block.items) || !block.items.length) return;
-        root.innerHTML = block.items.map((item, i) => `
+        if (!root) return;
+        if (!items.length) {
+            root.innerHTML = auditBox();
+            return;
+        }
+        root.innerHTML = items.map((item, i) => `
             <div class="trust-tile">
                 <span class="trust-tile__icon" aria-hidden="true">${TRUST_ICONS[i % TRUST_ICONS.length]}</span>
-                <strong>${esc(item.title)}</strong>
-                <span>${esc(item.text)}</span>
+                <strong>${esc(item.title || AUDIT_TEXT)}</strong>
+                <span>${esc(item.text || AUDIT_TEXT)}</span>
             </div>`).join('');
     }
 
     function applyTraining(blockInput) {
-        const block = withFallback(blockInput || {}, FB.training);
-        block.items = listOr(blockInput && blockInput.items, FB.training.items);
-        applyBlockHead('training', block);
+        const block = blockInput || {};
+        const items = Array.isArray(block.items) ? block.items : [];
+        applyBlockHead('training', blockInput);
         const root = $('[data-block="training"]');
-        if (!root || !Array.isArray(block.items) || !block.items.length) return;
-        root.innerHTML = block.items.map((item) => `
+        if (!root) return;
+        if (!items.length) {
+            root.innerHTML = auditBox();
+            return;
+        }
+        root.innerHTML = items.map((item) => `
             <div class="training-item reveal is-visible">
                 <div>
-                    <span class="training-item__num">${esc(item.num)}</span>
-                    <h3>${esc(item.title)}</h3>
-                    <p>${esc(item.text)}</p>
+                    <span class="training-item__num">${esc(item.num || AUDIT_TEXT)}</span>
+                    <h3>${esc(item.title || AUDIT_TEXT)}</h3>
+                    <p>${esc(item.text || AUDIT_TEXT)}</p>
                 </div>
-                <a href="${esc(safeUrl(item.link_href, '#'))}">${esc(item.link_label || 'Explore programme')} &rarr;</a>
+                <a href="${esc(safeUrl(item.link_href, '#'))}">${esc(item.link_label || AUDIT_TEXT)} &rarr;</a>
             </div>`).join('');
     }
 
     function applyFaq(blockInput) {
-        const block = withFallback(blockInput || {}, FB.faq);
-        block.items = listOr(blockInput && blockInput.items, FB.faq.items);
-        applyBlockHead('faq', block);
+        const block = blockInput || {};
+        const items = Array.isArray(block.items) ? block.items : [];
+        applyBlockHead('faq', blockInput);
         const root = $('[data-block="faq"]');
-        if (!root || !Array.isArray(block.items) || !block.items.length) return;
-        root.innerHTML = block.items.map((item) => `
+        if (!root) return;
+        if (!items.length) {
+            root.innerHTML = auditBox();
+            return;
+        }
+        root.innerHTML = items.map((item) => `
             <div class="feat-card reveal is-visible">
-                <h3>${esc(item.title)}</h3>
-                <p>${esc(item.text)}</p>
+                <h3>${esc(item.title || AUDIT_TEXT)}</h3>
+                <p>${esc(item.text || AUDIT_TEXT)}</p>
             </div>`).join('');
     }
 
     function applySteps(key, blockInput, variant) {
-        const fbSteps = FB[key] || {};
-        const block = withFallback(blockInput || {}, fbSteps);
-        block.items = listOr(blockInput && blockInput.items, fbSteps.items);
-        applyBlockHead(key, block);
+        const block = blockInput || {};
+        const items = Array.isArray(block.items) ? block.items : [];
+        applyBlockHead(key, blockInput);
         const root = $('[data-block="' + key + '"]');
-        if (!root || !Array.isArray(block.items) || !block.items.length) return;
+        if (!root) return;
+        if (!items.length) {
+            root.innerHTML = auditBox();
+            return;
+        }
         if (variant === 'emergency') {
-            root.innerHTML = block.items.map((item, i) => `
+            root.innerHTML = items.map((item, i) => `
                 <div class="feat-card reveal is-visible">
                     <div class="feat-card__icon" aria-hidden="true">${STEP_ICONS[i % STEP_ICONS.length]}</div>
-                    <h3>${esc(item.title)}</h3>
-                    <p>${esc(item.text)}</p>
+                    <h3>${esc(item.title || AUDIT_TEXT)}</h3>
+                    <p>${esc(item.text || AUDIT_TEXT)}</p>
                 </div>`).join('');
             return;
         }
-        root.innerHTML = block.items.map((item) => `
+        root.innerHTML = items.map((item) => `
             <div class="step reveal is-visible">
-                <h3>${esc(item.title)}</h3>
-                <p>${esc(item.text)}</p>
+                <h3>${esc(item.title || AUDIT_TEXT)}</h3>
+                <p>${esc(item.text || AUDIT_TEXT)}</p>
             </div>`).join('');
     }
 
     /* About section: teks + fakta dari settings.site, fallback "To be confirmed" */
     function applyAbout(siteInput, blocksInput) {
-        const fb = FB.about || {};
-        const s2 = siteInput || {};
+        const site = siteInput || {};
         const aboutBlock = (blocksInput && blocksInput.about) || {};
-        const fbTitle = pick(aboutBlock.title, fb.title);
-        const setText = (sel, val) => {
-            const el = $(sel);
-            if (el && val) el.textContent = val;
-        };
-        setText('[data-about-eyebrow]', pick(aboutBlock.eyebrow, fb.eyebrow));
-        setText('[data-about-title]', fbTitle);
-        setText('[data-about-lede]', pick(aboutBlock.lede, fb.lede));
 
-        const items = $$('.about-facts li');
-        const facts = [
-            { key: 'Head office', val: pick(s2.address, (fb.facts && fb.facts[0] && fb.facts[0].val)) },
-            { key: 'Working hours', val: pick(s2.hours, (fb.facts && fb.facts[1] && fb.facts[1].val)) },
-            { key: 'Email', val: pick(s2.email, (fb.facts && fb.facts[2] && fb.facts[2].val)) },
-            { key: 'Phone / WhatsApp', val: pick(s2.phone, (fb.facts && fb.facts[3] && fb.facts[3].val)) }
-        ];
-        items.forEach((li, i) => {
-            const v = li.querySelector('.about-facts__val');
-            if (v && facts[i]) v.textContent = facts[i].val || FB.tbc;
+        setDataText('[data-about-eyebrow]', aboutBlock.eyebrow);
+        setDataText('[data-about-title]', aboutBlock.title);
+        setDataText('[data-about-lede]', aboutBlock.lede);
+
+        const facts = [site.address, site.hours, site.email, site.phone];
+        $$('.about-facts li').forEach((li, i) => {
+            const value = li.querySelector('.about-facts__val');
+            if (value) value.textContent = facts[i] || AUDIT_TEXT;
         });
     }
 
     /* Heading section yang bisa diubah admin */
-    function applySectionHeads(blocks, site) {
+    function applySectionHeads(blocks) {
         const j = (blocks && blocks.jobs) || {};
         const i = (blocks && blocks.insights) || {};
-        const setText = (sel, val) => {
-            const el = $(sel);
-            if (el && val) el.textContent = val;
-        };
-        setText('[data-jobs-eyebrow]', pick(j.eyebrow, (FB.jobs && FB.jobs.eyebrow)));
-        setText('[data-jobs-title]', pick(j.title, (FB.jobs && FB.jobs.title)));
-        setText('[data-insights-eyebrow]', pick(i.eyebrow, (FB.insights && FB.insights.eyebrow)));
-        setText('[data-insights-title]', pick(i.title, (FB.insights && FB.insights.title)));
+        setDataText('[data-jobs-eyebrow]', j.eyebrow);
+        setDataText('[data-jobs-title]', j.title);
+        setDataText('[data-insights-eyebrow]', i.eyebrow);
+        setDataText('[data-insights-title]', i.title);
     }
 
     function applyBlocks(blocks) {
-        if (!blocks) return;
-        applyAudience(blocks.audience);
-        applyTrust(blocks.trust);
-        applyTraining(blocks.training);
-        applyFaq(blocks.faq);
-        applySteps('stepsSeafarers', blocks.stepsSeafarers);
-        applySteps('stepsPrincipals', blocks.stepsPrincipals);
-        applySteps('stepsEmergency', blocks.stepsEmergency, 'emergency');
+        const data = blocks || {};
+        applyAudience(data.audience);
+        applyTrust(data.trust);
+        applyTraining(data.training);
+        applyFaq(data.faq);
+        applySteps('stepsSeafarers', data.stepsSeafarers);
+        applySteps('stepsPrincipals', data.stepsPrincipals);
+        applySteps('stepsEmergency', data.stepsEmergency, 'emergency');
     }
 
     /* ------------------------------------------------------------
@@ -847,25 +960,163 @@
         setText('[data-help-contact]', help.contact_note);
     }
 
+    /* ------------------------------------------------------------
+       Audit mode: tanda "Data belum ada" untuk konten dinamis kosong
+       ------------------------------------------------------------ */
+
+    function auditBox() {
+        const text = AUDIT ? AUDIT_TEXT : 'Content will be published soon';
+        return '<div class="audit-empty" role="status">' + text + '</div>';
+    }
+
+    function applyAuditSite() {
+        setText('[data-site-name]', AUDIT_TEXT);
+        setText('[data-site-tagline]', AUDIT_TEXT);
+        setText('[data-site-mark]', '?');
+        setText('[data-site-footer-name]', AUDIT_TEXT);
+        setText('[data-site-description]', AUDIT_TEXT);
+        setText('[data-site-email]', AUDIT_TEXT);
+        setText('[data-site-phone]', AUDIT_TEXT);
+        setText('[data-site-address]', AUDIT_TEXT);
+        setText('[data-site-hours]', AUDIT_TEXT);
+        setText('[data-contact-email]', AUDIT_TEXT);
+        setText('[data-contact-phone]', AUDIT_TEXT);
+        setText('[data-contact-address]', AUDIT_TEXT);
+
+        $$('[data-site-email-link]').forEach((el) => el.setAttribute('href', '#'));
+        $$('[data-site-phone-link]').forEach((el) => el.setAttribute('href', '#'));
+        $$('[data-contact-email], [data-contact-phone], [data-contact-whatsapp]').forEach((el) => {
+            if (el.tagName === 'A') el.setAttribute('href', '#');
+        });
+        $$('[data-social]').forEach((el) => {
+            el.setAttribute('href', '#');
+            el.setAttribute('aria-disabled', 'true');
+            el.removeAttribute('target');
+            el.removeAttribute('rel');
+        });
+        $$('.brand').forEach((el) => el.setAttribute('aria-label', AUDIT_TEXT));
+        $$('[data-site-map]').forEach((el) => {
+            el.removeAttribute('src');
+            el.setAttribute('srcdoc', '<!doctype html><html><body style="margin:0;display:grid;place-items:center;height:100%;font:600 14px system-ui,sans-serif;color:#64748b;background:#f1f5f9">' + AUDIT_TEXT + '</body></html>');
+        });
+    }
+
+    function applyAuditHero() {
+        const root = $('[data-hero]');
+        if (!root) return;
+
+        const bg = $('[data-hero-slides]', root);
+        if (bg) bg.innerHTML = '';
+
+        const h1 = $('[data-hero-title]') ? $('[data-hero-title]').closest('h1') : null;
+        if (h1) h1.textContent = AUDIT_TEXT;
+        setText('[data-hero-eyebrow]', AUDIT_TEXT);
+        setText('[data-hero-lede]', AUDIT_TEXT);
+
+        $$('[data-hero-badge-title], [data-hero-badge-text]').forEach((el) => { el.textContent = ''; });
+        const badge = $('.hero__badge', root);
+        if (badge) badge.hidden = true;
+        $$('.hero__actions .btn', root).forEach((el) => { el.textContent = AUDIT_TEXT; });
+
+        const dots = $('[data-hero-dots]', root);
+        if (dots) dots.hidden = true;
+        const prevBtn = $('[data-hero-prev]', root);
+        if (prevBtn) prevBtn.hidden = true;
+        const nextBtn = $('[data-hero-next]', root);
+        if (nextBtn) nextBtn.hidden = true;
+    }
+
+    function applyAuditBlockHead(key) {
+        const head = $('[data-blockhead="' + key + '"]');
+        if (!head) return;
+        const eyebrow = head.querySelector('.eyebrow');
+        const title = head.querySelector('h2');
+        const lede = head.querySelector('p');
+        if (eyebrow) eyebrow.textContent = AUDIT_TEXT;
+        if (title) title.textContent = AUDIT_TEXT;
+        if (lede) lede.textContent = AUDIT_TEXT;
+        const link = $('[data-blockhead-link="' + key + '"]');
+        if (link) {
+            link.setAttribute('href', '#');
+            setLabel(link, AUDIT_TEXT);
+        }
+    }
+
+    function applyAuditBlock(key) {
+        applyAuditBlockHead(key);
+        const root = $('[data-block="' + key + '"]');
+        if (root) root.innerHTML = auditBox();
+    }
+
+    function applyAuditSections() {
+        ['audience', 'trust', 'training', 'faq', 'stepsSeafarers', 'stepsPrincipals', 'stepsEmergency'].forEach(applyAuditBlock);
+
+        setText('[data-jobs-eyebrow]', AUDIT_TEXT);
+        setText('[data-jobs-title]', AUDIT_TEXT);
+        setText('[data-insights-eyebrow]', AUDIT_TEXT);
+        setText('[data-insights-title]', AUDIT_TEXT);
+
+        const jobCards = $('#job-cards-container');
+        if (jobCards) jobCards.innerHTML = '';
+        const jobsLoading = $('#jobs-loading');
+        if (jobsLoading) jobsLoading.style.display = 'none';
+        const jobsEmpty = $('#jobs-empty');
+        if (jobsEmpty) {
+            jobsEmpty.classList.add('is-visible');
+            const p = jobsEmpty.querySelector('p');
+            if (p) p.textContent = AUDIT_TEXT;
+        }
+
+        const insightsGrid = $('[data-insights-grid]');
+        if (insightsGrid) {
+            insightsGrid.innerHTML = '<p class="muted" style="grid-column:1/-1">' + AUDIT_TEXT + '</p>';
+        }
+    }
+
+    function applyAuditAbout() {
+        setText('[data-about-eyebrow]', AUDIT_TEXT);
+        setText('[data-about-title]', AUDIT_TEXT);
+        setText('[data-about-lede]', AUDIT_TEXT);
+        $$('.about-facts li .about-facts__val').forEach((el) => { el.textContent = AUDIT_TEXT; });
+    }
+
+    function mountAuditBanner() {
+        if (document.getElementById('ardson-audit-banner')) return;
+        const banner = document.createElement('div');
+        banner.id = 'ardson-audit-banner';
+        banner.className = 'audit-banner';
+        banner.textContent = 'Audit mode: dynamic content without data is marked "No data yet".';
+        document.body.appendChild(banner);
+    }
+
+    function applyAuditEmpty() {
+        applyAuditSite();
+        applyAuditHero();
+        applyAuditSections();
+        applyAuditAbout();
+        mountAuditBanner();
+    }
+
     async function init() {
+        if (AUDIT) {
+            applyAuditEmpty();
+            return;
+        }
+
         try {
             const res = await fetch(API + '/settings', { headers: { Accept: 'application/json' } });
-            if (!res.ok) return;
-            const payload = await res.json();
-            const data = payload && payload.data;
-            if (!data) return;
+            const payload = res.ok ? await res.json() : null;
+            const data = (payload && payload.data) || {};
             applySite(data.site);
             applyHelp(data.help);
             applyHero(data.hero);
             applyBlocks(data.blocks);
+            applySectionHeads(data.blocks);
             applyAbout(data.site, data.blocks);
             applyPageContent(data.pages);
         } catch (_err) {
-            /* API tidak terjangkau: pakai fallback agar halaman tetap terbaca. */
-            applySite(null);
-            applyHero(null);
-            applyBlocks(null);
-            applyAbout(null, null);
+            // Keep the server-rendered page intact when the API is briefly
+            // unavailable. Never replace the whole page with "No data yet".
         }
     }
 

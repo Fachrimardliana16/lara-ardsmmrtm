@@ -17,7 +17,8 @@ final class Settings
     public static function defaults(): array
     {
         if (self::$defaults === null) {
-            $file = API_ROOT . '/data/settings-default.json';
+            $dir = (string) App::cfg('paths.data', API_ROOT . '/data');
+            $file = rtrim($dir, '/') . '/settings-default.json';
             $raw = is_file($file) ? file_get_contents($file) : false;
             $decoded = is_string($raw) ? json_decode($raw, true) : null;
             self::$defaults = is_array($decoded) ? $decoded : [];
@@ -33,7 +34,7 @@ final class Settings
             return self::defaults();
         }
         $decoded = json_decode((string) $row['data'], true);
-        return is_array($decoded) ? $decoded : self::defaults();
+        return is_array($decoded) && $decoded !== [] ? $decoded : self::defaults();
     }
 
     /** @param array<string,mixed> $settings */
@@ -56,9 +57,7 @@ final class Settings
      */
     public static function update(string $section, array $patch): ?array
     {
-        foreach (['__proto__', 'constructor', 'prototype'] as $blocked) {
-            unset($patch[$blocked]);
-        }
+        $patch = self::stripPrototypeKeys($patch);
 
         $settings = self::get();
 
@@ -113,7 +112,12 @@ final class Settings
             $settings = $defaults;
         } else {
             $settings = self::get();
+            $current = is_array($settings[$section] ?? null) ? $settings[$section] : [];
             $settings[$section] = $defaults[$section];
+            // Resetting hero playback must not delete a custom slide library.
+            if ($section === 'hero' && isset($current['slides'])) {
+                $settings['hero']['slides'] = $current['slides'];
+            }
         }
         self::save($settings);
         return $settings;
@@ -125,13 +129,30 @@ final class Settings
         $defaults = self::defaults();
         $settings = self::get();
         $defaultBlocks = is_array($defaults['blocks'] ?? null) ? $defaults['blocks'] : [];
+        $blocks = is_array($settings['blocks'] ?? null) ? $settings['blocks'] : [];
         if (array_key_exists($key, $defaultBlocks)) {
-            $blocks = is_array($settings['blocks'] ?? null) ? $settings['blocks'] : [];
             $blocks[$key] = $defaultBlocks[$key];
-            $settings['blocks'] = $blocks;
-            self::save($settings);
+        } else {
+            // No canonical default exists for this block (about/jobs/insights):
+            // clearing the override is the only honest reset.
+            unset($blocks[$key]);
         }
+        $settings['blocks'] = $blocks;
+        self::save($settings);
         return $settings;
+    }
+
+    /** @param array<string,mixed> $value @return array<string,mixed> */
+    private static function stripPrototypeKeys(array $value): array
+    {
+        $clean = [];
+        foreach ($value as $key => $item) {
+            if (in_array((string) $key, ['__proto__', 'constructor', 'prototype'], true)) {
+                continue;
+            }
+            $clean[$key] = is_array($item) ? self::stripPrototypeKeys($item) : $item;
+        }
+        return $clean;
     }
 
     /** @return list<array<string,mixed>> */

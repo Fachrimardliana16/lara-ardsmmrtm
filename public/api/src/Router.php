@@ -68,6 +68,57 @@ final class Router
         $this->add('DELETE', $pattern, $handler, $opts);
     }
 
+    /**
+     * Central authorization map. Route closures stay small; every admin
+     * mutation is checked even if a new route forgets an explicit `perm`.
+     */
+    private static function requiresSuperAdmin(string $path): bool
+    {
+        return (bool) preg_match('#^/v1/admin/(users|roles|backups|logs)(?:/|$)#', '/' . ltrim($path, '/'));
+    }
+
+    private static function permissionFor(string $method, string $path): ?string
+    {
+        $method = strtoupper($method);
+        $path = '/' . ltrim($path, '/');
+
+        if (preg_match('#^/v1/admin/(users|roles)(?:/|$)#', $path)) {
+            return 'users.manage';
+        }
+        if (preg_match('#^/v1/admin/backups(?:/|$)#', $path)) {
+            return 'backup.manage';
+        }
+        if (preg_match('#^/v1/admin/logs(?:/|$)#', $path)) {
+            return 'logs.view';
+        }
+        if (preg_match('#^/v1/admin/subscribers(?:/|$)#', $path)) {
+            return 'newsletter.manage';
+        }
+        if (preg_match('#^/v1/admin/uploads/job-photo(?:/|$)#', $path)) {
+            return 'jobs.manage';
+        }
+        if (preg_match('#^/v1/admin/(settings|hero-slides|uploads/hero(?:-url)?)(?:/|$)#', $path)) {
+            return 'settings.manage';
+        }
+        if (preg_match('#^/v1/admin/jobs(?:/|$)#', $path) && $method !== 'GET') {
+            return 'jobs.manage';
+        }
+        if (preg_match('#^/v1/admin/seafarers(?:/|$)#', $path)) {
+            return str_ends_with($path, '/cv') ? 'seafarers.manage' : ($method === 'GET' ? null : 'seafarers.manage');
+        }
+        if (preg_match('#^/v1/admin/crew-requests(?:/|$)#', $path) && $method !== 'GET') {
+            return 'requests.manage';
+        }
+        if (preg_match('#^/v1/admin/contacts(?:/|$)#', $path) && $method !== 'GET') {
+            return 'contacts.manage';
+        }
+        if (preg_match('#^/v1/admin/insights(?:/|$)#', $path) && $method !== 'GET') {
+            return 'insights.manage';
+        }
+
+        return null;
+    }
+
     public function dispatch(string $method, string $path): void
     {
         $request = new Request($this->config);
@@ -102,8 +153,13 @@ final class Router
                 Auth::requireToken($this->config);
             }
 
-            if (!empty($opts['perm'])) {
-                Auth::requirePermission((string) $opts['perm']);
+            if (self::requiresSuperAdmin($path)) {
+                Auth::requireSuperAdmin();
+            }
+
+            $permission = $opts['perm'] ?? self::permissionFor($method, $path);
+            if (!empty($permission)) {
+                Auth::requirePermission($permission);
             }
 
             ($route['handler'])($params, $request);

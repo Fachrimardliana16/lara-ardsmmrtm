@@ -7,16 +7,10 @@
     'use strict';
 
     const API_BASE = (window.ARDSON_CONFIG && window.ARDSON_CONFIG.apiBase) || '/api/v1';
+    const AUDIT = window.ARDSON_AUDIT_EMPTY === true;
+    const AUDIT_TEXT = AUDIT ? 'No data yet' : 'Not available';
 
-    /* Canonical job seeds (mirror of server/src/data/store.js SEED_JOBS). */
-    const SEED_JOBS = [
-        { id: 'AM-JOB-1001', title: 'Master / Captain', category: 'deck', vessel_type: 'Container Vessel', vessel_name: 'Pacific Line', principal: 'Pacific Shipping Ltd.', flag_state: 'Singapore', salary_min: 8200, salary_max: 9000, salary_currency: 'USD', contract_duration: '4 months', joining_date: '2026-12-05', status: 'open' },
-        { id: 'AM-JOB-1002', title: 'Chief Engineer', category: 'engine', vessel_type: 'Oil / Product Tanker', vessel_name: 'Horizon', principal: 'Horizon Tankers S.A.', flag_state: 'Greece', salary_min: 9500, salary_max: 10200, salary_currency: 'USD', contract_duration: '3 months', joining_date: '2026-12-12', status: 'open' },
-        { id: 'AM-JOB-1003', title: 'Able Seaman (AB)', category: 'deck', vessel_type: 'Bulk Carrier', vessel_name: 'Global Fleet', principal: 'Global Maritime Fleet', flag_state: 'Japan', salary_min: 1800, salary_max: 2100, salary_currency: 'USD', contract_duration: '6 months', joining_date: '2026-11-28', status: 'open' },
-        { id: 'AM-JOB-1004', title: 'Fourth Officer', category: 'deck', vessel_type: 'Passenger / Cruise Ship', vessel_name: 'Royal Ocean', principal: 'Royal Ocean Cruises', flag_state: 'USA', salary_min: 3400, salary_max: 3800, salary_currency: 'USD', contract_duration: '5 months', joining_date: '2026-12-20', status: 'open' },
-        { id: 'AM-JOB-1005', title: 'Second Engineer', category: 'engine', vessel_type: 'Offshore Vessel', vessel_name: 'Trident', principal: 'Trident Offshore Services', flag_state: 'UAE', salary_min: 4500, salary_max: 5200, salary_currency: 'USD', contract_duration: '4 months', joining_date: '2026-12-01', status: 'open' },
-        { id: 'AM-JOB-1006', title: 'Second Officer', category: 'deck', vessel_type: 'LNG / LPG Carrier', vessel_name: 'Trans-Global', principal: 'Trans-Global Shipping', flag_state: 'United Kingdom', salary_min: 5000, salary_max: 5800, salary_currency: 'USD', contract_duration: '4 months', joining_date: '2026-12-08', status: 'open' }
-    ];
+
 
     const $ = (s, p = document) => p.querySelector(s);
     const $$ = (s, p = document) => Array.from(p.querySelectorAll(s));
@@ -32,10 +26,18 @@
 
     const money = (n, c = 'USD') => c + ' ' + Number(n).toLocaleString('en-US');
 
-    /** Build a width-descriptor srcset for Unsplash-hosted artwork. */
+    /** Build a width-descriptor srcset for Unsplash or local hero artwork. */
     function unsplashSrcset(src, widths, quality) {
         try {
             const url = new URL(src, window.location.href);
+            if (url.pathname.startsWith('/uploads/hero/hero-') && url.pathname.endsWith('.webp')) {
+                const stem = url.pathname.replace(/-1200\.webp$/, '').replace(/\.webp$/, '');
+                return [
+                    stem + '-800.webp 800w',
+                    stem + '-1200.webp 1200w',
+                    stem + '.webp 1600w'
+                ].join(', ');
+            }
             if (url.hostname !== 'images.unsplash.com') return '';
             return widths.map((width) => {
                 const candidate = new URL(url.href);
@@ -63,37 +65,15 @@
     };
 
     /* ------------------------------------------------------------
-       Active nav (based on data-page on <body>)
-       ------------------------------------------------------------ */
-    function markActiveNav() {
-        const page = document.body.getAttribute('data-page');
-        if (!page) return;
-        const mark = (rootSel) => {
-            $$(`${rootSel} [data-nav-page]`).forEach((a) => {
-                if (a.getAttribute('data-nav-page') !== page) return;
-                a.classList.add('is-active');
-                a.setAttribute('aria-current', 'page');
-                const group = a.closest('.nav-group, .mobile-group');
-                if (!group) return;
-                const toggle = group.querySelector('[data-dropdown-toggle], [data-accordion]');
-                if (toggle) toggle.classList.add('is-active');
-                if (group.classList.contains('mobile-group')) {
-                    const sub = group.querySelector('.mobile-sub');
-                    if (sub) sub.classList.add('is-open');
-                }
-            });
-        };
-        mark('.main-nav');
-        mark('.mobile-menu');
-        mark('.header-actions');
-    }
-
-    /* ------------------------------------------------------------
        Job detail
        ------------------------------------------------------------ */
     async function loadJobDetail() {
         const root = $('#job-detail');
         if (!root) return;
+        if (root.dataset.serverRendered === 'true') {
+            wireApplyButton(root);
+            return;
+        }
 
         const params = new URLSearchParams(window.location.search);
         const id = (params.get('id') || '').trim();
@@ -201,6 +181,7 @@
                 }
             },
             directApply: true,
+            ...(job.image ? { image: new URL(job.image, base).href } : {}),
             ...(salary ? { baseSalary: salary } : {})
         };
         let tag = document.getElementById('job-posting-schema');
@@ -220,9 +201,14 @@
             ? money(job.salary_min, c) + ' – ' + money(job.salary_max, c)
             : 'Negotiable';
 
+        const mediaSrcset = job.image ? unsplashSrcset(job.image, [], 80) : '';
+        const media = job.image
+            ? `<div class="job-media"><img src="${escapeHtml(job.image)}"${mediaSrcset ? ` srcset="${escapeHtml(mediaSrcset)}" sizes="(max-width: 900px) 100vw, 60vw"` : ''} alt="${escapeHtml(job.title)} vacancy" width="1600" height="1067" loading="eager" fetchpriority="high" decoding="async"></div>`
+            : '';
         root.innerHTML = `
             <div class="detail-wrap">
                 <div class="detail-main">
+                    ${media}
                     <div class="prose">
                         <h2>Role overview</h2>
                         <p>
@@ -287,7 +273,7 @@
                         <h2>Apply for this role</h2>
                         <p>Register your profile and upload your CV. Our crewing team will contact you within two working days.</p>
                         <button type="button" class="btn btn--primary btn--block" data-open-modal="seafarer-modal"
-                            data-apply-title="${escapeHtml(job.title)}" data-apply-rank="${escapeHtml(job.title)}">
+                            data-apply-id="${escapeHtml(job.id || '')}" data-apply-title="${escapeHtml(job.title)}" data-apply-rank="${escapeHtml(job.title)}">
                             Apply now
                         </button>
                         <p class="note">Free application under MLC 2006. No agency fee to seafarers.</p>` : `
@@ -325,6 +311,9 @@
             btn.addEventListener('click', () => {
                 const rank = btn.getAttribute('data-apply-rank') || '';
                 const title = btn.getAttribute('data-apply-title') || '';
+                const jobId = btn.getAttribute('data-apply-id') || '';
+                const jobInput = $('#apply-job-id');
+                if (jobInput) jobInput.value = jobId;
                 const select = $('#seafarer-rank');
                 if (select && rank) {
                     const matched = Array.from(select.options).find((o) =>
@@ -352,7 +341,7 @@
             tag: 'Career guide',
             date: '24 September 2026',
             read: '5 min read',
-            image: 'https://images.unsplash.com/photo-1516214104703-d870798883c5?auto=format&fit=crop&q=80&w=1600',
+            image: '/uploads/hero/hero-mx99q37z-6f7d0b-1200.webp',
             lede: 'International shipping underpins world trade. Learn how deck and engine officers can move into tanker and LNG fleets for long-term growth.',
             body: `<h2>Where the demand sits today</h2>
 <p>The global fleet keeps growing faster than the pipeline of qualified officers, and that gap is most obvious in tanker, gas carrier, and offshore tonnage. Shipping companies that once hired almost exclusively from Europe and the Philippines now source heavily from Indonesia, India, and Eastern Europe. For an Indonesian officer with a clean record and current certificates, that means more choice of vessels, flags, and salary packages than at any point in the last decade.</p>
@@ -377,7 +366,7 @@
             tag: 'Certification',
             date: '20 September 2026',
             read: '4 min read',
-            image: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&q=80&w=1600',
+            image: '/uploads/hero/hero-mx99q202-c39b62-1200.webp',
             lede: 'Avoid joining delays by keeping flag state endorsements, yellow fever certificates, seaman\'s book renewals, and MLC contract verification current.',
             body: `<h2>Why documents fail at the gangway</h2>
 <p>The most common reason a seafarer misses a joining date is not a lack of experience. It is a certificate that lapsed three weeks before travel, a missing flag endorsement, or a medical certificate signed by a clinic the principal does not recognise. Almost every one of those is preventable with a checklist and a renewal diary.</p>
@@ -406,7 +395,7 @@
             tag: 'Career guide',
             date: '12 August 2026',
             read: '5 min read',
-            image: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&q=80&w=1600',
+            image: '/uploads/hero/hero-mx99q487-c3b9df-1200.webp',
             lede: 'Maritime English, document hygiene, and sea-service records separate strong candidates from the rest of the pool.',
             body: `<h2>English is the working language</h2>
 <p>Almost every international principal now uses the Marlins test, or an equivalent, as part of the screening process. A score of 75% or above on Marlins is the practical threshold for officers joining European-owned tonnage. Crew who prepare for Marlins properly pass it on the first attempt, and that single score often decides whether an application gets forwarded.</p>
@@ -475,6 +464,7 @@
     function loadArticleDetail() {
         const root = $('#article-detail');
         if (!root) return;
+        if (root.dataset.serverRendered === 'true') return;
         const noindex = () => {
             const robots = document.querySelector('meta[name="robots"]');
             if (robots) robots.setAttribute('content', 'noindex, follow');
@@ -499,7 +489,7 @@
             root.innerHTML = `
                 <div class="article-meta">
                     <span class="tag">${escapeHtml(article.tag)}</span>
-                    <span>${escapeHtml(article.date)} · ${escapeHtml(article.read)}</span>
+                    <span>${escapeHtml(formatDate(article.date))} · ${escapeHtml(article.read)}</span>
                 </div>
                 ${article.image ? `<div class="article-media"><img src="${escapeHtml(article.image)}" alt="" loading="eager"></div>` : ''}
                 <div class="prose">${sanitizeHtml(article.body)}</div>
@@ -560,24 +550,6 @@
     /* ------------------------------------------------------------
        Reveal (safe on every page, no-op if no .reveal)
        ------------------------------------------------------------ */
-    function initReveal() {
-        const reveals = $$('.reveal');
-        if (!reveals.length) return;
-        if (!('IntersectionObserver' in window)) {
-            reveals.forEach((el) => el.classList.add('is-visible'));
-            return;
-        }
-        const obs = new IntersectionObserver((entries, o) => {
-            entries.forEach((e) => {
-                if (e.isIntersecting) {
-                    e.target.classList.add('is-visible');
-                    o.unobserve(e.target);
-                }
-            });
-        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-        reveals.forEach((el) => obs.observe(el));
-    }
-
     /* ------------------------------------------------------------
        Seafarer profile (local draft; the API has no auth yet)
        ------------------------------------------------------------ */
@@ -662,6 +634,11 @@
         const grid = $('[data-insights-grid]');
         if (!grid) return;
 
+        if (AUDIT) {
+            grid.innerHTML = '<p class="muted" style="grid-column:1/-1">' + AUDIT_TEXT + '</p>';
+            return;
+        }
+
         const formatDate = (iso) => {
             const d = new Date(String(iso).length === 10 ? iso + 'T00:00:00' : iso);
             if (Number.isNaN(d.getTime())) return iso || '';
@@ -679,7 +656,7 @@
                 const list = limit > 0 ? payload.data.slice(0, limit) : payload.data;
 
                 if (!list.length) {
-                    grid.innerHTML = '<p class="muted" style="grid-column:1/-1">No articles published yet. Check back soon.</p>';
+                    grid.innerHTML = '<p class="muted" style="grid-column:1/-1">' + AUDIT_TEXT + '</p>';
                     return;
                 }
 
@@ -696,7 +673,7 @@
                     imageKey(image)
                 ].join('\u0000');
                 const currentCards = $$('article.insight', grid).map((el) => signature(
-                    $('h3', el)?.textContent,
+                    $('h2, h3', el)?.textContent,
                     $('p', el)?.textContent,
                     $$('.insight__meta span', el).map((s) => s.textContent),
                     $('.insight__media img', el)?.getAttribute('src')
@@ -715,11 +692,14 @@
                 }
 
                 grid.innerHTML = list.map((article, i) => {
-                    const srcset = unsplashSrcset(article.image, [320, 400, 480, 600, 768, 1000], '72');
+                    const srcset = unsplashSrcset(article.image, [320, 400, 480, 600, 768], '68');
                     const imgAttrs = srcset
                         ? ` srcset="${escapeHtml(srcset)}" sizes="(max-width: 799px) calc(100vw - 4.4rem), calc(50vw - 4rem)"`
                         : '';
-                    const loadAttr = i === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
+                    const isHome = document.body.dataset.page === 'home';
+                    const loadAttr = i === 0 && !isHome
+                        ? 'loading="eager" fetchpriority="high"'
+                        : 'loading="lazy" fetchpriority="low"';
                     return `
                     <article class="insight reveal">
                         ${article.image ? `<div class="insight__media"><img src="${escapeHtml(article.image)}"${imgAttrs} alt="" ${loadAttr} decoding="async"></div>` : ''}
@@ -728,7 +708,7 @@
                                 <span>${escapeHtml(article.tag)}</span>
                                 <span>${escapeHtml(formatDate(article.date))} · ${escapeHtml(article.read)}</span>
                             </div>
-                            <h3>${escapeHtml(article.title)}</h3>
+                            <h2>${escapeHtml(article.title)}</h2>
                             <p>${escapeHtml(article.lede)}</p>
                             <a href="insight.html?slug=${encodeURIComponent(article.slug)}" class="link-arrow">
                                 Read article
@@ -744,8 +724,6 @@
     }
 
     function init() {
-        markActiveNav();
-        initReveal();
         loadJobDetail();
         loadArticleDetail();
         loadInsightList();

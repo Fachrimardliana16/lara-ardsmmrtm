@@ -33,18 +33,17 @@ final class Db
             $path = self::sqlitePath((string) ($config['path'] ?? ''));
             $dir = dirname($path);
             if ($dir !== '' && !is_dir($dir)) {
-                @mkdir($dir, 0775, true);
+                @mkdir($dir, 0700, true);
             }
 
-            $isNew = !is_file($path);
             self::$pdo = new PDO('sqlite:' . $path, null, null, $options);
             self::$pdo->exec('PRAGMA busy_timeout = 5000');
             self::$pdo->exec('PRAGMA foreign_keys = ON');
             self::$pdo->exec('PRAGMA journal_mode = WAL');
             self::$pdo->exec('PRAGMA synchronous = NORMAL');
-            if ($isNew) {
-                @chmod($path, 0600);
-            }
+            @chmod($path, 0600);
+            @chmod($path . '-wal', 0600);
+            @chmod($path . '-shm', 0600);
             return;
         }
 
