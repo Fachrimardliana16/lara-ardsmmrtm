@@ -7,8 +7,8 @@
     <meta name="theme-color" content="#062a44">
     <title>Admin Console — Ardson Maritime</title>
     <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="../css/styles.min.css?v=298b138f82">
-    <link rel="stylesheet" href="../css/admin.min.css?v=90ab1b29de">
+    <link rel="stylesheet" href="../css/styles.min.css?v=242a56dd8a">
+    <link rel="stylesheet" href="../css/admin.min.css?v=dc1cb29eb4">
     <link rel="stylesheet" href="../css/admin-mobile.min.css?v=49790e8b5a">
 </head>
 <body>
@@ -319,11 +319,25 @@
                     <div class="field">
                         <label for="job-salary-min">Salary minimum (USD)</label>
                         <input id="job-salary-min" name="salary_min" type="number" min="0" placeholder="e.g. 5000">
+                        <span class="field__hint">Optional — leave both salary fields blank to show “Negotiable”.</span>
                     </div>
                     <div class="field">
                         <label for="job-salary-max">Salary maximum (USD)</label>
                         <input id="job-salary-max" name="salary_max" type="number" min="0" placeholder="e.g. 6000">
                     </div>
+                </div>
+
+                <div class="field">
+                    <label for="job-photo">Vacancy photo</label>
+                    <input id="job-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/tiff,image/gif">
+                    <div class="job-photo-preview" data-job-photo-preview hidden>
+                        <img alt="" data-job-photo-img>
+                    </div>
+                    <div class="job-photo-actions">
+                        <button type="button" class="btn btn--ghost btn--sm" data-job-photo-remove hidden>Remove photo</button>
+                        <span class="field__hint" data-job-photo-status>Optional. Compressed to WebP automatically.</span>
+                    </div>
+                    <input type="hidden" id="job-image" name="image">
                 </div>
 
                 <div class="form-grid form-grid--2">
@@ -874,6 +888,6 @@
     </script>
     <script src="../js/sanitize.min.js?v=0ab2235321" defer></script>
     <script src="../js/admin-utils.min.js?v=a6bf817fcb" defer></script>
-    <script src="../js/admin.min.js?v=2eff7ad365" defer></script>
+    <script src="../js/admin.min.js?v=8f47ba7c4a" defer></script>
 </body>
 </html>

@@ -314,6 +314,15 @@
     /* ------------------------------------------------------------
        JOB BOARD
        ------------------------------------------------------------ */
+    function jobCardPhoto(image) {
+        if (!image) return '';
+        const stem = String(image).replace(/-1200\.webp$/, '').replace(/\.webp$/, '');
+        const srcset = /\/uploads\/hero\/hero-/.test(image)
+            ? ` srcset="${escapeHtml(stem + '-800.webp')} 800w, ${escapeHtml(stem + '-1200.webp')} 1200w, ${escapeHtml(stem + '.webp')} 1600w" sizes="(max-width: 760px) calc(100vw - 4rem), 30vw"`
+            : '';
+        return `<div class="job-card__media"><img src="${escapeHtml(image)}"${srcset} alt="" loading="lazy" fetchpriority="low" decoding="async"></div>`;
+    }
+
     function jobCardHtml(job) {
         const currency = job.salary_currency || 'USD';
         const salaryText = (job.salary_min != null && job.salary_max != null)
@@ -326,6 +335,7 @@
 
         return `
             <article class="job-card" data-category="${escapeHtml(job.category)}" data-id="${escapeHtml(job.id)}">
+                ${jobCardPhoto(job.image)}
                 <div class="job-card__top">
                     <div>
                         <span class="job-card__tag">${escapeHtml(job.vessel_type || 'Maritime')}</span>

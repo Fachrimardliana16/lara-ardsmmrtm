@@ -36,7 +36,7 @@
     <meta name="ICBM" content="-7.3058, 109.3654">
 
     <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="css/site.min.css?v=b8fc52936e">
+    <link rel="stylesheet" href="css/site.min.css?v=22cadebde4">
 
     <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -715,7 +715,7 @@
 </div>
 
     <script>window.ARDSON_CONFIG = { apiBase: '/api/v1' };</script>
-    <script src="js/common.min.js?v=38cc70cea6" defer></script>
+    <script src="js/common.min.js?v=9bedad6f6d" defer></script>
 </body>
 </html>
 

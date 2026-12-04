@@ -94,6 +94,9 @@ final class Router
         if (preg_match('#^/v1/admin/subscribers(?:/|$)#', $path)) {
             return 'newsletter.manage';
         }
+        if (preg_match('#^/v1/admin/uploads/job-photo(?:/|$)#', $path)) {
+            return 'jobs.manage';
+        }
         if (preg_match('#^/v1/admin/(settings|hero-slides|uploads/hero(?:-url)?)(?:/|$)#', $path)) {
             return 'settings.manage';
         }

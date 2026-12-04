@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS `jobs` (
     `salary_currency`   VARCHAR(8)   DEFAULT 'USD',
     `contract_duration` VARCHAR(60)  DEFAULT NULL,
     `joining_date`      VARCHAR(32)  DEFAULT NULL,
+    `image`             VARCHAR(255) DEFAULT NULL,
     `status`            VARCHAR(16)  NOT NULL DEFAULT 'open',
     `posted_at`         VARCHAR(40)  DEFAULT NULL,
     `extra`             LONGTEXT     DEFAULT NULL,

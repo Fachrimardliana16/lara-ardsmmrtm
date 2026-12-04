@@ -361,6 +361,16 @@
     font-weight: 600;
 }
 
+/* Vacancy hero media */
+.job-media {
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    margin-bottom: 1.75rem;
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+}
+.job-media img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+
 /* Article hero media */
 .article-media {
     border-radius: var(--r-lg);

@@ -158,6 +158,10 @@ class SeoMetadata
                     ],
                 ];
             }
+            $imagePath = trim((string) ($row['image'] ?? ''));
+            if ($imagePath !== '') {
+                $schema['image'] = $this->absolute($imagePath);
+            }
             $html = $this->schema($html, 'job-posting-schema', $schema);
             $html = $this->schema($html, 'breadcrumb-schema', $this->breadcrumbs([
                 ['Home', self::BASE . '/'],
@@ -386,8 +390,24 @@ class SeoMetadata
                 . '<a href="jobs.html" class="btn btn--primary btn--block">Browse vacancies</a>'
                 . '</div>';
 
+        $imagePath = trim((string) ($row['image'] ?? ''));
+        $jobMedia = '';
+        if ($imagePath !== '') {
+            $masterPath = preg_replace('#-1200(\.webp)$#', '$1', $imagePath) ?? $imagePath;
+            $srcset = '';
+            if (preg_match('#^(.*)/hero-([a-z0-9-]+)\.webp$#', $masterPath, $match)) {
+                $srcset = ' srcset="' . $this->escape($match[1] . '/hero-' . $match[2] . '-800.webp') . ' 800w, '
+                    . $this->escape($match[1] . '/hero-' . $match[2] . '-1200.webp') . ' 1200w, '
+                    . $this->escape($match[0]) . ' 1600w"'
+                    . ' sizes="(max-width: 900px) 100vw, 60vw"';
+            }
+            $jobMedia = '<div class="job-media"><img src="' . $this->escape($imagePath) . '"' . $srcset
+                . ' alt="' . $this->escape(trim((string) ($row['title'] ?? '')) . ' vacancy') . '"'
+                . ' width="1600" height="1067" loading="eager" fetchpriority="high" decoding="async"></div>';
+        }
+
         return '<div class="detail-wrap">'
-            . '<div class="detail-main"><div class="prose">'
+            . '<div class="detail-main">' . $jobMedia . '<div class="prose">'
             . '<h2>Role overview</h2>'
             . '<p>Ardson Maritime is looking for a ' . $title . ' to join the ' . $vesselType
             . ' fleet operated by ' . $principal . '. You will be part of a multicultural bridge/engine team and are'

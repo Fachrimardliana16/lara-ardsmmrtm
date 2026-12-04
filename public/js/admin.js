@@ -826,6 +826,7 @@
         tbody.innerHTML = rows.map((job) => `
             <tr data-row-id="${escapeHtml(job.id)}" tabindex="0">
                 <td>
+                    ${job.image ? `<img class="admin-thumb" src="${escapeHtml(job.image)}" alt="" loading="lazy" decoding="async">` : ''}
                     <strong>${escapeHtml(job.title)}</strong>
                     <span class="sub">${escapeHtml(job.category || '')}</span>
                 </td>
@@ -854,6 +855,83 @@
         $$('[data-delete-job]', tbody).forEach((b) => b.addEventListener('click', () => deleteJob(b.dataset.deleteJob)));
     }
 
+    function setJobPhoto(url, statusText) {
+        const hidden = $('#job-image');
+        const preview = $('[data-job-photo-preview]');
+        const image = $('[data-job-photo-img]');
+        const remove = $('[data-job-photo-remove]');
+        if (hidden) hidden.value = url || '';
+        if (image) image.src = url || '';
+        if (preview) preview.hidden = !url;
+        if (remove) remove.hidden = !url;
+        if (statusText) {
+            const status = $('[data-job-photo-status]');
+            if (status) status.textContent = statusText;
+        }
+    }
+
+    function resetJobPhotoInput() {
+        const input = $('#job-photo');
+        if (input) input.value = '';
+    }
+
+    function setJobPhotoStatus(text) {
+        const status = $('[data-job-photo-status]');
+        if (status) status.textContent = text;
+    }
+
+    async function uploadJobPhoto(file) {
+        setJobPhotoStatus('Uploading and compressing…');
+        const body = new FormData();
+        body.append('file', file);
+        try {
+            const res = await fetch(`${API}/uploads/job-photo`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${getToken()}` },
+                body
+            });
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok || !payload?.data?.url) {
+                setJobPhotoStatus(payload?.message || 'Upload failed.');
+                showToast(payload?.message || 'Could not upload the vacancy photo.', 'error');
+                return null;
+            }
+            return payload.data;
+        } catch (_err) {
+            setJobPhotoStatus('Could not reach the server.');
+            showToast('Could not reach the server.', 'error');
+            return null;
+        }
+    }
+
+    function wireJobPhoto() {
+        const input = $('#job-photo');
+        if (input) {
+            input.addEventListener('change', () => {
+                const file = input.files && input.files[0];
+                if (!file) return;
+                if (!file.type.startsWith('image/')) {
+                    input.value = '';
+                    setJobPhotoStatus('Choose an image file.');
+                    return;
+                }
+                const preview = $('[data-job-photo-preview]');
+                const image = $('[data-job-photo-img]');
+                const remove = $('[data-job-photo-remove]');
+                if (image) image.src = URL.createObjectURL(file);
+                if (preview) preview.hidden = false;
+                if (remove) remove.hidden = false;
+                setJobPhotoStatus(`Selected ${file.name}. It will be compressed when you save.`);
+            });
+        }
+        $$('[data-job-photo-remove]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                resetJobPhotoInput();
+                setJobPhoto('', 'Photo will be removed when you save.');
+            });
+        });
+    }
+
     function openJobEditor(jobId) {
         const modal = $('#job-modal');
         const form = $('#job-form');
@@ -879,11 +957,15 @@
             $('#job-joining').value = (job.joining_date || '').slice(0, 10);
             $('#job-duration').value = job.contract_duration || '';
             $('#job-status').value = job.status || 'open';
+            resetJobPhotoInput();
+            setJobPhoto(job.image || '', job.image ? 'Current photo. Choose a new file to replace it.' : 'Optional. Compressed to WebP automatically.');
         } else {
             eyebrow.textContent = 'New vacancy';
             title.textContent = 'Publish a position';
             form.reset();
             $('#job-status').value = 'open';
+            resetJobPhotoInput();
+            setJobPhoto('', 'Optional. Compressed to WebP automatically.');
         }
 
         modal.classList.add('is-open');
@@ -917,6 +999,19 @@
             const raw = $(sel).value.trim();
             return raw === '' ? null : Number(raw);
         };
+        let imageUrl = ($('#job-image')?.value || '').trim();
+        const photoInput = $('#job-photo');
+        if (photoInput && photoInput.files && photoInput.files[0]) {
+            const media = await uploadJobPhoto(photoInput.files[0]);
+            if (!media) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save vacancy';
+                return;
+            }
+            imageUrl = media.url;
+            setJobPhoto(imageUrl, 'Photo uploaded and compressed. Save to publish it.');
+            resetJobPhotoInput();
+        }
         const payload = {
             title: $('#job-title').value.trim(),
             category: $('#job-category').value,
@@ -928,6 +1023,7 @@
             salary_max: optionalNumber('#job-salary-max'),
             joining_date: $('#job-joining').value || null,
             contract_duration: $('#job-duration').value.trim(),
+            image: imageUrl,
             status: $('#job-status').value
         };
 
@@ -3251,6 +3347,7 @@
         $$('[data-admin-new-job]').forEach((b) => b.addEventListener('click', () => openJobEditor(null)));
         const form = $('#job-form');
         if (form) form.addEventListener('submit', submitJobForm);
+        wireJobPhoto();
 
         $$('[data-admin-new-insight]').forEach((b) => b.addEventListener('click', () => openInsightEditor(null)));
         const insightForm = $('#insight-form');

@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#062a44">
     <title>Admin Sign In — Ardson Maritime</title>
     <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="../css/styles.min.css?v=298b138f82">
+    <link rel="stylesheet" href="../css/styles.min.css?v=242a56dd8a">
     <style>
         body { background: var(--sea-950); }
         .auth-wrap {

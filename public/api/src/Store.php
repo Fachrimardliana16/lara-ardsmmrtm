@@ -65,6 +65,7 @@ final class Store
             'salary_currency' => (string) ($payload['salary_currency'] ?? 'USD'),
             'contract_duration' => (string) ($payload['contract_duration'] ?? '4 months'),
             'joining_date' => (string) (($payload['joining_date'] ?? '') ?: Clock::dateNow()),
+            'image' => (string) ($payload['image'] ?? ''),
             'status' => (string) ($payload['status'] ?? 'open'),
             'posted_at' => Clock::isoNow(),
             'extra' => null,
@@ -84,7 +85,7 @@ final class Store
         $known = [
             'title', 'category', 'vessel_type', 'vessel_name', 'principal', 'flag_state',
             'salary_min', 'salary_max', 'salary_currency', 'contract_duration',
-            'joining_date', 'status', 'posted_at',
+            'joining_date', 'image', 'status', 'posted_at',
         ];
         $data = [];
         foreach ($known as $column) {
@@ -94,6 +95,8 @@ final class Store
             $value = $patch[$column];
             if (in_array($column, ['salary_min', 'salary_max'], true)) {
                 $value = (int) $value;
+            } elseif ($column === 'image') {
+                $value = (string) ($value ?? '');
             } else {
                 $value = $value === null ? null : (string) $value;
             }
@@ -133,6 +136,7 @@ final class Store
             'salary_currency' => (string) $row['salary_currency'],
             'contract_duration' => (string) $row['contract_duration'],
             'joining_date' => (string) $row['joining_date'],
+            'image' => (string) ($row['image'] ?? ''),
             'status' => (string) $row['status'],
             'posted_at' => (string) $row['posted_at'],
         ];

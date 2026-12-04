@@ -891,6 +891,40 @@ select.toolbar-select.field { display: inline-block; }
 }
 
 /* ============================================================
+   VACANCY PHOTO UPLOAD
+   ============================================================ */
+.job-photo-preview {
+    margin-top: 0.6rem;
+    max-width: 18rem;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper-2);
+}
+.job-photo-preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.job-photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.55rem;
+}
+.admin-thumb {
+    width: 46px;
+    height: 34px;
+    margin-right: 0.55rem;
+    border-radius: 6px;
+    object-fit: cover;
+    vertical-align: middle;
+}
+
+/* ============================================================
    REVEAL
    ============================================================ */
 .reveal { opacity: 1; }

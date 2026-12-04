@@ -389,6 +389,7 @@ return static function ($router): void {
         'salary_min' => ['label' => 'Minimum salary', 'type' => 'number', 'min' => 0],
         'salary_max' => ['label' => 'Maximum salary', 'type' => 'number', 'min' => 0],
         'salary_currency' => ['label' => 'Salary currency', 'maxLength' => 8],
+        'image' => ['label' => 'Vacancy photo', 'maxLength' => 255],
         'status' => ['label' => 'Status', 'enum' => ['open', 'closed', 'filled']],
     ];
 
@@ -1343,6 +1344,43 @@ return static function ($router): void {
     /* ---------------------------------------------------------------- */
     /* Hero media upload                                                 */
     /* ---------------------------------------------------------------- */
+
+    $router->post('/v1/admin/uploads/job-photo', static function ($params, $request): void {
+        $file = $request->file('file');
+        if ($file === null) {
+            Response::fail('Choose a photo for the vacancy.', 400);
+        }
+
+        $ext = strtolower((string) pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+        $allowed = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'tif', 'tiff', 'gif'];
+        if (!in_array($ext, $allowed, true)) {
+            Response::fail('Upload a JPG, PNG, WebP, AVIF, TIFF, or GIF image.', 400);
+        }
+
+        $max = (int) \Ardson\App::cfg('uploads.max_image_bytes', 15 * 1024 * 1024);
+        if ((int) ($file['size'] ?? 0) > $max) {
+            Response::fail('Upload failed: Image too large.', 400);
+        }
+
+        try {
+            $media = Media::processUpload($file);
+        } catch (\RuntimeException $e) {
+            Logger::file('[job-photo] ' . $e->getMessage());
+            Response::fail('Could not process that photo. Try a different image.', 500);
+        }
+        if (($media['type'] ?? '') !== 'image') {
+            Response::fail('That file is not a supported image.', 400);
+        }
+
+        Logger::record(
+            'info',
+            'Uploaded vacancy photo',
+            (string) ($media['url'] ?? ''),
+            round(((int) ($media['bytes'] ?? 0)) / 1024) . ' KB'
+        );
+
+        Response::ok(['message' => 'Photo uploaded and compressed to WebP.', 'data' => $media], 201);
+    }, $auth);
 
     $router->post('/v1/admin/uploads/hero-url', static function ($params, $request): void {
         $body = $request->body();

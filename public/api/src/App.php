@@ -58,6 +58,7 @@ final class App
 
         try {
             Schema::ensureAuth(self::$config);
+            Schema::ensureContent();
         } catch (\Throwable $e) {
             Logger::exception($e);
         }

@@ -11,6 +11,19 @@ namespace Ardson;
  */
 final class Schema
 {
+    /** Idempotent content-column upgrades for existing installs. */
+    public static function ensureContent(): void
+    {
+        if (Db::driver() !== 'sqlite' || !self::tableExists('jobs')) {
+            return;
+        }
+
+        if (!self::columnExists('jobs', 'image')) {
+            Db::run('ALTER TABLE `jobs` ADD COLUMN `image` TEXT NOT NULL DEFAULT \'\'');
+            Logger::record('info', 'Content schema upgraded', 'jobs', 'jobs.image');
+        }
+    }
+
     /** @param array<string,mixed> $config */
     public static function ensureAuth(array $config): void
     {

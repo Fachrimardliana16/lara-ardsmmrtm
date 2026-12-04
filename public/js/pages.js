@@ -181,6 +181,7 @@
                 }
             },
             directApply: true,
+            ...(job.image ? { image: new URL(job.image, base).href } : {}),
             ...(salary ? { baseSalary: salary } : {})
         };
         let tag = document.getElementById('job-posting-schema');
@@ -200,9 +201,14 @@
             ? money(job.salary_min, c) + ' – ' + money(job.salary_max, c)
             : 'Negotiable';
 
+        const mediaSrcset = job.image ? unsplashSrcset(job.image, [], 80) : '';
+        const media = job.image
+            ? `<div class="job-media"><img src="${escapeHtml(job.image)}"${mediaSrcset ? ` srcset="${escapeHtml(mediaSrcset)}" sizes="(max-width: 900px) 100vw, 60vw"` : ''} alt="${escapeHtml(job.title)} vacancy" width="1600" height="1067" loading="eager" fetchpriority="high" decoding="async"></div>`
+            : '';
         root.innerHTML = `
             <div class="detail-wrap">
                 <div class="detail-main">
+                    ${media}
                     <div class="prose">
                         <h2>Role overview</h2>
                         <p>
