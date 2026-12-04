@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\SitemapController;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,7 @@ Route::any('/v1/{any?}', function () {
 })->where('any', '.*')->withoutMiddleware([VerifyCsrfToken::class, ValidateCsrfToken::class]);
 
 Route::view('/', 'pages.index')->name('home');
+Route::get('/sitemap.xml', SitemapController::class);
 
 $pageRoutes = [
     'index.html' => 'pages.index',

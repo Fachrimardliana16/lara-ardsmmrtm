@@ -26,10 +26,18 @@
 
     const money = (n, c = 'USD') => c + ' ' + Number(n).toLocaleString('en-US');
 
-    /** Build a width-descriptor srcset for Unsplash-hosted artwork. */
+    /** Build a width-descriptor srcset for Unsplash or local hero artwork. */
     function unsplashSrcset(src, widths, quality) {
         try {
             const url = new URL(src, window.location.href);
+            if (url.pathname.startsWith('/uploads/hero/hero-') && url.pathname.endsWith('.webp')) {
+                const stem = url.pathname.replace(/-1200\.webp$/, '').replace(/\.webp$/, '');
+                return [
+                    stem + '-800.webp 800w',
+                    stem + '-1200.webp 1200w',
+                    stem + '.webp 1600w'
+                ].join(', ');
+            }
             if (url.hostname !== 'images.unsplash.com') return '';
             return widths.map((width) => {
                 const candidate = new URL(url.href);
@@ -62,6 +70,10 @@
     async function loadJobDetail() {
         const root = $('#job-detail');
         if (!root) return;
+        if (root.dataset.serverRendered === 'true') {
+            wireApplyButton(root);
+            return;
+        }
 
         const params = new URLSearchParams(window.location.search);
         const id = (params.get('id') || '').trim();
@@ -323,7 +335,7 @@
             tag: 'Career guide',
             date: '24 September 2026',
             read: '5 min read',
-            image: 'https://images.unsplash.com/photo-1516214104703-d870798883c5?auto=format&fit=crop&q=80&w=1600',
+            image: '/uploads/hero/hero-mx99q37z-6f7d0b-1200.webp',
             lede: 'International shipping underpins world trade. Learn how deck and engine officers can move into tanker and LNG fleets for long-term growth.',
             body: `<h2>Where the demand sits today</h2>
 <p>The global fleet keeps growing faster than the pipeline of qualified officers, and that gap is most obvious in tanker, gas carrier, and offshore tonnage. Shipping companies that once hired almost exclusively from Europe and the Philippines now source heavily from Indonesia, India, and Eastern Europe. For an Indonesian officer with a clean record and current certificates, that means more choice of vessels, flags, and salary packages than at any point in the last decade.</p>
@@ -348,7 +360,7 @@
             tag: 'Certification',
             date: '20 September 2026',
             read: '4 min read',
-            image: 'https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&q=80&w=1600',
+            image: '/uploads/hero/hero-mx99q202-c39b62-1200.webp',
             lede: 'Avoid joining delays by keeping flag state endorsements, yellow fever certificates, seaman\'s book renewals, and MLC contract verification current.',
             body: `<h2>Why documents fail at the gangway</h2>
 <p>The most common reason a seafarer misses a joining date is not a lack of experience. It is a certificate that lapsed three weeks before travel, a missing flag endorsement, or a medical certificate signed by a clinic the principal does not recognise. Almost every one of those is preventable with a checklist and a renewal diary.</p>
@@ -377,7 +389,7 @@
             tag: 'Career guide',
             date: '12 August 2026',
             read: '5 min read',
-            image: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&q=80&w=1600',
+            image: '/uploads/hero/hero-mx99q487-c3b9df-1200.webp',
             lede: 'Maritime English, document hygiene, and sea-service records separate strong candidates from the rest of the pool.',
             body: `<h2>English is the working language</h2>
 <p>Almost every international principal now uses the Marlins test, or an equivalent, as part of the screening process. A score of 75% or above on Marlins is the practical threshold for officers joining European-owned tonnage. Crew who prepare for Marlins properly pass it on the first attempt, and that single score often decides whether an application gets forwarded.</p>
@@ -446,6 +458,7 @@
     function loadArticleDetail() {
         const root = $('#article-detail');
         if (!root) return;
+        if (root.dataset.serverRendered === 'true') return;
         const noindex = () => {
             const robots = document.querySelector('meta[name="robots"]');
             if (robots) robots.setAttribute('content', 'noindex, follow');
@@ -654,7 +667,7 @@
                     imageKey(image)
                 ].join('\u0000');
                 const currentCards = $$('article.insight', grid).map((el) => signature(
-                    $('h3', el)?.textContent,
+                    $('h2, h3', el)?.textContent,
                     $('p', el)?.textContent,
                     $$('.insight__meta span', el).map((s) => s.textContent),
                     $('.insight__media img', el)?.getAttribute('src')
@@ -677,7 +690,10 @@
                     const imgAttrs = srcset
                         ? ` srcset="${escapeHtml(srcset)}" sizes="(max-width: 799px) calc(100vw - 4.4rem), calc(50vw - 4rem)"`
                         : '';
-                    const loadAttr = i === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
+                    const isHome = document.body.dataset.page === 'home';
+                    const loadAttr = i === 0 && !isHome
+                        ? 'loading="eager" fetchpriority="high"'
+                        : 'loading="lazy" fetchpriority="low"';
                     return `
                     <article class="insight reveal">
                         ${article.image ? `<div class="insight__media"><img src="${escapeHtml(article.image)}"${imgAttrs} alt="" ${loadAttr} decoding="async"></div>` : ''}
@@ -686,7 +702,7 @@
                                 <span>${escapeHtml(article.tag)}</span>
                                 <span>${escapeHtml(formatDate(article.date))} · ${escapeHtml(article.read)}</span>
                             </div>
-                            <h3>${escapeHtml(article.title)}</h3>
+                            <h2>${escapeHtml(article.title)}</h2>
                             <p>${escapeHtml(article.lede)}</p>
                             <a href="insight.html?slug=${encodeURIComponent(article.slug)}" class="link-arrow">
                                 Read article

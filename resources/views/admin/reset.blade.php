@@ -7,10 +7,8 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#062a44">
     <title>Set Password — Ardson Maritime</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/styles.min.css?v=c6f3ebeab1">
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="../css/styles.min.css?v=298b138f82">
     <style>
         body { background: var(--sea-950); }
         .auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 2rem 1.5rem; position: relative; overflow: hidden; }

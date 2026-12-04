@@ -27,6 +27,22 @@ const files = [
 
 const assets = new Map();
 
+/** Bundle several sources into one minified asset and record its hash. */
+async function bundle(sources, out, loader, resolveDir) {
+    const contents = (await Promise.all(sources.map((file) => readFile(file, 'utf8')))).join('\n');
+    await build({
+        stdin: { contents, resolveDir, sourcefile: `bundle.${loader}`, loader },
+        outfile: out,
+        minify: true,
+        logLevel: 'warning',
+    });
+    const bytes = await readFile(out);
+    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 10);
+    const name = out.split('/').pop();
+    assets.set(name.replace(/\.min\.(css|js)$/, '.$1'), { out: name, hash });
+    console.log(`${sources.join(' + ')} -> ${out} (${bytes.length}B, v=${hash})`);
+}
+
 for (const source of files) {
     const out = source.replace(/\.(css|js)$/, '.min.$1');
     await build({
@@ -41,6 +57,21 @@ for (const source of files) {
     assets.set(name, { out: out.split('/').pop(), hash });
     console.log(`${source} -> ${out} (${bytes.length}B, v=${hash})`);
 }
+
+// One stylesheet and one common script for every public page: fewer
+// render-blocking round trips on the critical path.
+await bundle(
+    ['public/css/styles.css', 'public/css/pages.css'],
+    'public/css/site.min.css',
+    'css',
+    join(root, 'public/css')
+);
+await bundle(
+    ['public/js/sanitize.js', 'public/js/fallback.js', 'public/js/site.js', 'public/js/app.js'],
+    'public/js/common.min.js',
+    'js',
+    join(root, 'public/js')
+);
 
 async function walk(dir) {
     const out = [];

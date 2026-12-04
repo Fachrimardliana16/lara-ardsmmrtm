@@ -21,13 +21,13 @@
     <meta property="og:title" content="About Ardson Maritime Career Center">
     <meta property="og:description" content="Maritime manning agency profile, operating standards, and STCW / MLC 2006 compliance.">
     <meta property="og:url" content="https://www.ardsonmaritime.com/about">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1200&h=630">
+    <meta property="og:image" content="https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="About Ardson Maritime Career Center">
     <meta name="twitter:description" content="Maritime manning agency profile, operating standards, and STCW / MLC 2006 compliance.">
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1200&h=630">
+    <meta name="twitter:image" content="https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp">
 
     <!-- Geo / local discovery -->
     <meta name="geo.region" content="ID-JT">
@@ -35,12 +35,8 @@
     <meta name="geo.position" content="-7.3058;109.3654">
     <meta name="ICBM" content="-7.3058, 109.3654">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://images.unsplash.com">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.min.css?v=c6f3ebeab1">
-    <link rel="stylesheet" href="css/pages.min.css?v=12ac9f5737">
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/site.min.css?v=b8fc52936e">
 
     <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -122,7 +118,7 @@
     <header id="site-header" class="site-header">
     <div class="container header-inner">
 
-        <a href="index.html" class="brand" aria-label="Ardson Maritime Career Center">
+        <a href="index.html" class="brand">
             <span class="brand__mark" aria-hidden="true" data-site-mark>A</span>
             <span class="brand__text">
                 <span class="brand__name" data-site-name>Ardson Maritime</span>
@@ -759,10 +755,7 @@
 </div>
 
     <script>window.ARDSON_CONFIG = { apiBase: '/api/v1' };</script>
-    <script src="js/sanitize.min.js?v=0ab2235321" defer></script>
-    <script src="js/fallback.min.js?v=f4e01b35d0" defer></script>
-    <script src="js/site.min.js?v=005d038896" defer></script>
-    <script src="js/app.min.js?v=b4358c1453" defer></script>
+    <script src="js/common.min.js?v=38cc70cea6" defer></script>
 </body>
 </html>
 

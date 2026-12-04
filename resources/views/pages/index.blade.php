@@ -21,13 +21,13 @@
     <meta property="og:title" content="Ardson Maritime Career Center — Maritime Crewing Agency">
     <meta property="og:description" content="Indonesian maritime manning agency connecting STCW-verified seafarers with international shipowners. Free registration under MLC 2006.">
     <meta property="og:url" content="https://www.ardsonmaritime.com/">
-    <meta property="og:image" content="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1200&h=630">
+    <meta property="og:image" content="https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Ardson Maritime Career Center — Maritime Crewing Agency">
     <meta name="twitter:description" content="Indonesian maritime manning agency connecting STCW-verified seafarers with international shipowners. Free registration under MLC 2006.">
-    <meta name="twitter:image" content="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1200&h=630">
+    <meta name="twitter:image" content="https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp">
 
     <!-- Geo / local discovery -->
     <meta name="geo.region" content="ID-JT">
@@ -35,16 +35,12 @@
     <meta name="geo.position" content="-7.3058;109.3654">
     <meta name="ICBM" content="-7.3058, 109.3654">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://images.unsplash.com">
     <link rel="preload" as="image" fetchpriority="high"
-        href="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1600"
-        imagesrcset="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=640 640w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=960 960w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1280 1280w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1600 1600w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1920 1920w"
+        href="/uploads/hero/hero-mx99q202-c39b62-800.webp"
+        imagesrcset="/uploads/hero/hero-mx99q202-c39b62-800.webp 800w, /uploads/hero/hero-mx99q202-c39b62-1200.webp 1200w, /uploads/hero/hero-mx99q202-c39b62.webp 1600w"
         imagesizes="100vw">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.min.css?v=c6f3ebeab1">
-    <link rel="stylesheet" href="css/pages.min.css?v=12ac9f5737">
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="css/site.min.css?v=b8fc52936e">
 
     <script type="application/ld+json">
     {
@@ -56,6 +52,13 @@
                 "name": "Ardson Maritime Career Center",
                 "alternateName": "Ardson Maritime",
                 "url": "https://www.ardsonmaritime.com",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "https://www.ardsonmaritime.com/assets/logo-512.png",
+                    "width": 512,
+                    "height": 512
+                },
+                "image": "https://www.ardsonmaritime.com/uploads/hero/hero-mx99q202-c39b62.webp",
                 "description": "Indonesian maritime manning agency connecting STCW-verified seafarers with international shipowners.",
                 "email": "ardsonmaritime@outlook.com",
                 "telephone": "+6285211254485",
@@ -89,6 +92,7 @@
                 "@id": "https://www.ardsonmaritime.com/#agency",
                 "name": "Ardson Maritime Career Center",
                 "url": "https://www.ardsonmaritime.com",
+                "logo": "https://www.ardsonmaritime.com/assets/logo-512.png",
                 "telephone": "+6285211254485",
                 "email": "ardsonmaritime@outlook.com",
                 "priceRange": "Free for seafarers",
@@ -118,7 +122,7 @@
     <header id="site-header" class="site-header">
         <div class="container header-inner">
 
-            <a href="index.html" class="brand" aria-label="Ardson Maritime Career Center">
+            <a href="index.html" class="brand">
                 <span class="brand__mark" aria-hidden="true" data-site-mark>A</span>
                 <span class="brand__text">
                     <span class="brand__name" data-site-name>Ardson Maritime</span>
@@ -265,8 +269,8 @@
         <section id="home" class="hero" data-hero>
             <div class="hero__bg" aria-hidden="true" data-hero-slides>
                 <img class="hero-slide__media" data-hero-image
-                    src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1600"
-                    srcset="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=640 640w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=960 960w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1280 1280w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1600 1600w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1920 1920w"
+                    src="/uploads/hero/hero-mx99q202-c39b62.webp"
+                    srcset="/uploads/hero/hero-mx99q202-c39b62-800.webp 800w, /uploads/hero/hero-mx99q202-c39b62-1200.webp 1200w, /uploads/hero/hero-mx99q202-c39b62.webp 1600w"
                     sizes="100vw" alt="" loading="eager" fetchpriority="high" decoding="async">
                 <span class="hero__scrim"></span>
             </div>
@@ -275,14 +279,14 @@
                 <div class="hero__inner">
 
                     <div class="hero__copy">
-                        <p class="hero__eyebrow" data-hero-eyebrow>Welcome to Ardson Maritime</p>
+                        <p class="hero__eyebrow" data-hero-eyebrow>Indonesian Maritime Manning Agency</p>
 
-                        <h1><span data-hero-title>Welcome to</span> <span class="serif-accent" data-hero-accent>Ardson Maritime</span>.</h1>
+                        <h1><span data-hero-title>Verified seafarers,</span> <span class="serif-accent" data-hero-accent>ready for the world's fleets</span></h1>
 
                         <p class="hero__lede" data-hero-lede>
-                            Connecting qualified seafarers with trusted maritime employers.
-                            Ardson Maritime is an Indonesian maritime manning agency based in Purbalingga, Central Java.
-                            Register your profile and our crewing team will contact you when matching vacancies open.
+                            Ardson Maritime connects Indonesian officers and ratings with international shipowners.
+                            Every candidate is screened against STCW 2010 requirements, with certificates, sea service,
+                            and medical fitness verified before embarkation.
                         </p>
 
                         <div class="hero__actions">
@@ -303,7 +307,7 @@
                         <button type="button" class="hero-arrow hero-arrow--prev" data-hero-prev aria-label="Previous slide">
                             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 6l-6 6 6 6"/></svg>
                         </button>
-                        <div class="hero__dots" data-hero-dots role="tablist" aria-label="Hero slides"></div>
+                        <div class="hero__dots" data-hero-dots role="group" aria-label="Hero slides"></div>
                         <button type="button" class="hero-arrow hero-arrow--next" data-hero-next aria-label="Next slide">
                             <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6l6 6-6 6"/></svg>
                         </button>
@@ -334,7 +338,7 @@
                         <div>
                             <span class="audience__tag">For seafarers</span>
                             <div class="audience__media">
-                                <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=68&w=768" alt="Officer on deck" loading="lazy">
+                                <img src="/uploads/hero/hero-mx99q37z-6f7d0b-1200.webp" alt="Officer on deck" loading="lazy" fetchpriority="low">
                             </div>
                             <h3>Your next voyage starts here</h3>
                             <p>
@@ -367,7 +371,7 @@
                         <div>
                             <span class="audience__tag">For principals</span>
                             <div class="audience__media">
-                                <img src="https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&q=68&w=768" alt="Officer on the bridge" loading="lazy">
+                                <img src="/uploads/hero/hero-mx99q37z-6f7d0b-1200.webp" alt="Officer on the bridge" loading="lazy" fetchpriority="low">
                             </div>
                             <h3>Crew that meet your standard</h3>
                             <p>
@@ -464,7 +468,7 @@
                 </div>
 
                 <div id="job-cards-container" class="jobs-grid" data-limit="6">
-                    <!-- Rendered by js/app.min.js?v=b4358c1453 -->
+                    <!-- Rendered by js/app.min.js?v=26208123ba -->
                 </div>
 
                 <div id="jobs-loading" class="jobs-skeleton" aria-hidden="true">
@@ -547,7 +551,7 @@
                 <div class="insights-grid" data-insights-grid data-limit="2">
                     <article class="insight reveal">
                         <div class="insight__media">
-                            <img src="https://images.unsplash.com/photo-1516214104703-d870798883c5?auto=format&fit=crop&q=68&w=768" alt="Container ship at sea" loading="lazy">
+                            <img src="/uploads/hero/hero-mx99q487-c3b9df-1200.webp" alt="Container ship at sea" loading="lazy" fetchpriority="low">
                         </div>
                         <div class="insight__body">
                             <div class="insight__meta"><span>Career guide</span><span>24 September 2026 · 5 min read</span></div>
@@ -562,7 +566,7 @@
 
                     <article class="insight reveal">
                         <div class="insight__media">
-                            <img src="https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&q=68&w=768" alt="Deck equipment on a vessel" loading="lazy">
+                            <img src="/uploads/hero/hero-mx99q202-c39b62-1200.webp" alt="Deck equipment on a vessel" loading="lazy" fetchpriority="low">
                         </div>
                         <div class="insight__body">
                             <div class="insight__meta"><span>Certification</span><span>20 September 2026 · 4 min read</span></div>
@@ -976,11 +980,8 @@
             gtag('config', window.ARDSON_CONFIG.ga4Id);
         }
     </script>
-    <script src="js/sanitize.min.js?v=0ab2235321" defer></script>
-    <script src="js/fallback.min.js?v=f4e01b35d0" defer></script>
-    <script src="js/site.min.js?v=005d038896" defer></script>
-    <script src="js/pages.min.js?v=702b12cad7" defer></script>
-    <script src="js/app.min.js?v=b4358c1453" defer></script>
+    <script src="js/common.min.js?v=38cc70cea6" defer></script>
+    <script src="js/pages.min.js?v=d7d42cd614" defer></script>
 </body>
 </html>
 @endverbatim

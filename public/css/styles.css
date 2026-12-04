@@ -3,6 +3,14 @@
    White paper · sea blue · soft radii · modern editorial.
    ============================================================ */
 
+@font-face {
+    font-family: "Plus Jakarta Sans";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: optional;
+    src: url("/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+}
+
 /* ---------- Tokens ---------- */
 :root {
     --white: #ffffff;
@@ -1865,7 +1873,7 @@ section[id], [id="contact"] { scroll-margin-top: 90px; }
     font-weight: 500;
 }
 
-.insight h3 {
+.insight h2 {
     font-size: 1.2rem;
     font-weight: 550;
     letter-spacing: -0.02em;
@@ -2330,7 +2338,7 @@ dl.about-facts > div:hover {
 .footer-brand { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
 .footer-brand .brand__mark { background: rgba(255, 255, 255, 0.1); }
 .footer-brand .brand__name { color: #fff; }
-.footer-brand .brand__sub { color: rgba(255, 255, 255, 0.4); }
+.footer-brand .brand__sub { color: rgba(255, 255, 255, 0.7); }
 
 .footer-about {
     font-size: 0.85rem;

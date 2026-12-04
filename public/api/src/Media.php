@@ -52,6 +52,84 @@ final class Media
     }
 
     /**
+     * Download a remote image and run it through the same WebP pipeline as an
+     * uploaded file. Remote fetches are restricted to public HTTP(S) hosts to
+     * avoid SSRF against localhost/private networks.
+     *
+     * @return array<string,mixed>
+     */
+    public static function importFromUrl(string $url): array
+    {
+        $url = trim($url);
+        $parts = parse_url($url);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        if (!in_array($scheme, ['http', 'https'], true) || $host === '') {
+            throw new \RuntimeException('Enter a valid HTTP or HTTPS image URL.');
+        }
+        if (in_array($host, ['localhost', 'localhost.localdomain'], true) || str_ends_with($host, '.local')) {
+            throw new \RuntimeException('That host is not allowed.');
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP)
+            && !filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)
+        ) {
+            throw new \RuntimeException('That host is not allowed.');
+        }
+        $addresses = gethostbynamel($host) ?: [];
+        foreach ($addresses as $address) {
+            if (!filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                throw new \RuntimeException('That host is not allowed.');
+            }
+        }
+
+        $dir = Storage::tmpDir();
+        $tmp = $dir . '/url-' . bin2hex(random_bytes(8)) . '.img';
+        $handle = @fopen($tmp, 'wb');
+        if ($handle === false) {
+            throw new \RuntimeException('Could not prepare the image download.');
+        }
+
+        $maxBytes = 15 * 1024 * 1024;
+        $received = 0;
+        $curl = curl_init($url);
+        curl_setopt_array($curl, [
+            CURLOPT_FILE => $handle,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_CONNECTTIMEOUT => 8,
+            CURLOPT_TIMEOUT => 25,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            CURLOPT_USERAGENT => 'ArdsonMaritimeMediaBot/1.0',
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use ($handle, &$received, $maxBytes): int {
+                $received += strlen($chunk);
+                if ($received > $maxBytes) {
+                    return 0;
+                }
+                return fwrite($handle, $chunk);
+            },
+        ]);
+        $ok = curl_exec($curl);
+        $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $type = strtolower((string) curl_getinfo($curl, CURLINFO_CONTENT_TYPE));
+        $error = curl_error($curl);
+        fclose($handle);
+
+        try {
+            if ($ok === false || $status < 200 || $status >= 300) {
+                throw new \RuntimeException($error !== '' ? 'Could not download the image: ' . $error : 'Could not download the image.');
+            }
+            if (strncmp($type, 'image/', 6) !== 0) {
+                throw new \RuntimeException('That URL did not return an image.');
+            }
+            $original = basename((string) parse_url($url, PHP_URL_PATH));
+            return self::processImage($tmp, $original !== '' ? $original : 'remote-image');
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
+    /**
      * @return array<string,mixed>
      */
     private static function processImage(string $source, string $original): array
@@ -75,21 +153,27 @@ final class Media
             . '-' . bin2hex(random_bytes(3));
         $base = 'hero-' . $stamp;
 
-        $width = min($srcWidth > 0 ? $srcWidth : 2400, 2400);
+        $width = min($srcWidth > 0 ? $srcWidth : 1600, 1600);
         $master = $base . '.webp';
         $small = $base . '-1200.webp';
+        $mobile = $base . '-800.webp';
 
-        self::resizeWebp($image, $width, Storage::heroDir() . '/' . $master, 82);
+        self::resizeWebp($image, $width, Storage::heroDir() . '/' . $master, 78);
 
         $smallWidth = min($srcWidth > 0 ? $srcWidth : 1200, 1200);
-        self::resizeWebp($image, $smallWidth, Storage::heroDir() . '/' . $small, 78);
+        self::resizeWebp($image, $smallWidth, Storage::heroDir() . '/' . $small, 74);
+
+        $mobileWidth = min($srcWidth > 0 ? $srcWidth : 800, 800);
+        self::resizeWebp($image, $mobileWidth, Storage::heroDir() . '/' . $mobile, 72);
 
         $bytes = (int) @filesize(Storage::heroDir() . '/' . $master);
 
         return [
             'type' => 'image',
             'url' => '/uploads/hero/' . $master,
-            'srcset' => '/uploads/hero/' . $small . ' 1200w, /uploads/hero/' . $master . ' 2400w',
+            'srcset' => '/uploads/hero/' . $mobile . ' 800w, '
+                . '/uploads/hero/' . $small . ' 1200w, '
+                . '/uploads/hero/' . $master . ' 1600w',
             'poster' => null,
             'width' => $width,
             'height' => $srcHeight ?: null,

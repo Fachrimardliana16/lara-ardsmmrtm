@@ -1344,6 +1344,22 @@ return static function ($router): void {
     /* Hero media upload                                                 */
     /* ---------------------------------------------------------------- */
 
+    $router->post('/v1/admin/uploads/hero-url', static function ($params, $request): void {
+        $body = $request->body();
+        $url = trim((string) ($body['url'] ?? ''));
+        if ($url === '') {
+            Response::fail('Paste an image URL to optimize.', 422);
+        }
+        try {
+            $media = Media::importFromUrl($url);
+        } catch (\RuntimeException $e) {
+            Logger::file('[media-url] ' . $e->getMessage());
+            Response::fail($e->getMessage() !== '' ? $e->getMessage() : 'Could not optimize that image.', 400);
+        }
+        Logger::record('info', 'Imported hero image URL', (string) ($media['url'] ?? ''), (string) $url);
+        Response::ok(['message' => 'Image downloaded and compressed to WebP.', 'data' => $media], 201);
+    }, $auth);
+
     $router->post('/v1/admin/uploads/hero', static function ($params, $request): void {
         $file = $request->file('file');
         if ($file === null) {

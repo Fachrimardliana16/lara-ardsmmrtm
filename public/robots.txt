@@ -1,6 +1,9 @@
 User-agent: *
 Allow: /
 
+# Machine-readable company summary for AI search and agents:
+# https://www.ardsonmaritime.com/llms.txt
+
 # Private build sources and admin surface stay out of the index.
 Disallow: /admin/
 Disallow: /_pages/

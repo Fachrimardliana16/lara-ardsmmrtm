@@ -232,7 +232,6 @@
 
         const footerName = [site.name, site.tagline].filter(Boolean).join(' ');
         setText('[data-site-footer-name]', footerName || AUDIT_TEXT);
-        setAttr('.brand', 'aria-label', footerName || AUDIT_TEXT);
 
         setDataText('[data-site-description]', site.description);
         // Never overwrite page-specific descriptions with the global one.
@@ -313,6 +312,7 @@
                 } else {
                     // Do not leave dead links keyboard-focusable.
                     el.removeAttribute('href');
+                    el.removeAttribute('aria-label');
                     el.setAttribute('aria-disabled', 'true');
                     el.hidden = true;
                 }
@@ -449,13 +449,22 @@
                     const displaySrc = /[?&]w=2400\b/.test(optimized)
                         ? optimized.replace(/([?&])w=2400\b/, '$1w=1600')
                         : optimized;
-                    img.setAttribute('src', displaySrc);
+                    if (index === 0) img.setAttribute('src', displaySrc);
+                    else img.dataset.heroSrc = displaySrc;
                     if (optimized.includes('.webp')) {
-                        img.setAttribute('srcset', optimized.replace(/\.webp$/, '-1200.webp') + ' 1200w, ' + optimized + ' 2400w');
+                        const stem = optimized.replace(/-1200\.webp$/, '').replace(/\.webp$/, '');
+                        const candidates = /\/uploads\/hero\/hero-/.test(optimized)
+                            ? [stem + '-800.webp 800w', stem + '-1200.webp 1200w', stem + '.webp 1600w']
+                            : [optimized + ' 1200w'];
+                        const srcset = candidates.join(', ');
+                        if (index === 0) img.setAttribute('srcset', srcset);
+                        else img.dataset.heroSrcset = srcset;
                         img.setAttribute('sizes', '100vw');
                     } else if (/[?&]w=2400\b/.test(optimized)) {
                         const widths = [640, 960, 1280, 1600, 1920];
-                        img.setAttribute('srcset', widths.map((width) => optimized.replace(/([?&])w=2400\b/, '$1w=' + width) + ' ' + width + 'w').join(', '));
+                        const srcset = widths.map((width) => optimized.replace(/([?&])w=2400\b/, '$1w=' + width) + ' ' + width + 'w').join(', ');
+                        if (index === 0) img.setAttribute('srcset', srcset);
+                        else img.dataset.heroSrcset = srcset;
                         img.setAttribute('sizes', '100vw');
                     }
                 }
@@ -467,13 +476,9 @@
             img.setAttribute('loading', index === 0 ? 'eager' : 'lazy');
             img.setAttribute('fetchpriority', index === 0 ? 'high' : 'low');
             img.setAttribute('decoding', 'async');
-            if (index > 0 && img.hasAttribute('src')) {
-                img.dataset.heroSrc = img.getAttribute('src');
-                img.removeAttribute('src');
-                if (img.hasAttribute('srcset')) {
-                    img.dataset.heroSrcset = img.getAttribute('srcset');
-                    img.removeAttribute('srcset');
-                }
+            if (index > 0 && img.hasAttribute('srcset')) {
+                img.dataset.heroSrcset = img.getAttribute('srcset');
+                img.removeAttribute('srcset');
             }
             el.appendChild(img);
         }

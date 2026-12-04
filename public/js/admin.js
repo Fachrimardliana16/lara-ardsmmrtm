@@ -2607,6 +2607,35 @@
             if (input) input.addEventListener('change', () => handleSlideFile(kind, input.files && input.files[0]));
         });
 
+        const optimizeUrl = $('[data-optimize-image-url]');
+        if (optimizeUrl) {
+            optimizeUrl.addEventListener('click', async () => {
+                const input = $('#slide-image');
+                const status = $('[data-image-url-status]');
+                const url = (input?.value || '').trim();
+                if (!/^https?:\/\//i.test(url)) {
+                    if (status) status.textContent = 'Paste an HTTP or HTTPS image URL first.';
+                    return;
+                }
+                const original = optimizeUrl.textContent;
+                optimizeUrl.disabled = true;
+                optimizeUrl.textContent = 'Optimizing…';
+                if (status) status.textContent = 'Downloading and converting to WebP…';
+                const { ok, data } = await api('/uploads/hero-url', { method: 'POST', body: { url } });
+                optimizeUrl.disabled = false;
+                optimizeUrl.textContent = original;
+                if (!ok || !data?.data?.url) {
+                    if (status) status.textContent = data?.message || 'Could not optimize that image.';
+                    showToast(data?.message || 'Could not optimize that image.', 'error');
+                    return;
+                }
+                input.value = data.data.url;
+                updateSlidePreview('image', data.data.url);
+                if (status) status.textContent = `Saved as ${data.data.url} (${Math.round((data.data.bytes || 0) / 1024)} KB WebP).`;
+                showToast('Image downloaded and compressed to WebP.', 'success');
+            });
+        }
+
         $$('[data-slide-clear]').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const kind = btn.dataset.slideClear;
@@ -2630,10 +2659,28 @@
         submitBtn.disabled = true;
         submitBtn.textContent = 'Saving…';
 
+        let imageUrl = $('#slide-image').value.trim();
+        if ($('#slide-type').value === 'image' && /^https?:\/\//i.test(imageUrl)) {
+            const status = $('[data-image-url-status]');
+            if (status) status.textContent = 'Downloading and converting the image to WebP…';
+            const optimized = await api('/uploads/hero-url', { method: 'POST', body: { url: imageUrl } });
+            if (!optimized.ok || !optimized.data?.data?.url) {
+                if (status) status.textContent = optimized.data?.message || 'Could not optimize that image.';
+                showToast(optimized.data?.message || 'Could not optimize that image URL.', 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save slide';
+                return;
+            }
+            imageUrl = optimized.data.data.url;
+            $('#slide-image').value = imageUrl;
+            updateSlidePreview('image', imageUrl);
+            if (status) status.textContent = `Saved as ${imageUrl} (${Math.round((optimized.data.data.bytes || 0) / 1024)} KB WebP).`;
+        }
+
         const payload = {
             type: $('#slide-type').value,
             duration: Number($('#slide-duration').value) || 7000,
-            image: $('#slide-image').value.trim(),
+            image: imageUrl,
             video: $('#slide-video').value.trim(),
             video_fallback: $('#slide-video-fallback').value.trim(),
             poster: $('#slide-poster').value.trim(),

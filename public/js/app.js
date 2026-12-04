@@ -329,7 +329,7 @@
                 <div class="job-card__top">
                     <div>
                         <span class="job-card__tag">${escapeHtml(job.vessel_type || 'Maritime')}</span>
-                        <h3 class="job-card__rank">${escapeHtml(job.title)}</h3>
+                        <h2 class="job-card__rank">${escapeHtml(job.title)}</h2>
                         <p class="job-card__vessel">${vesselParts}</p>
                     </div>
                     <div class="job-card__pay">
