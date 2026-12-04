@@ -57,32 +57,6 @@
     };
 
     /* ------------------------------------------------------------
-       Active nav (based on data-page on <body>)
-       ------------------------------------------------------------ */
-    function markActiveNav() {
-        const page = document.body.getAttribute('data-page');
-        if (!page) return;
-        const mark = (rootSel) => {
-            $$(`${rootSel} [data-nav-page]`).forEach((a) => {
-                if (a.getAttribute('data-nav-page') !== page) return;
-                a.classList.add('is-active');
-                a.setAttribute('aria-current', 'page');
-                const group = a.closest('.nav-group, .mobile-group');
-                if (!group) return;
-                const toggle = group.querySelector('[data-dropdown-toggle], [data-accordion]');
-                if (toggle) toggle.classList.add('is-active');
-                if (group.classList.contains('mobile-group')) {
-                    const sub = group.querySelector('.mobile-sub');
-                    if (sub) sub.classList.add('is-open');
-                }
-            });
-        };
-        mark('.main-nav');
-        mark('.mobile-menu');
-        mark('.header-actions');
-    }
-
-    /* ------------------------------------------------------------
        Job detail
        ------------------------------------------------------------ */
     async function loadJobDetail() {
@@ -557,24 +531,6 @@
     /* ------------------------------------------------------------
        Reveal (safe on every page, no-op if no .reveal)
        ------------------------------------------------------------ */
-    function initReveal() {
-        const reveals = $$('.reveal');
-        if (!reveals.length) return;
-        if (!('IntersectionObserver' in window)) {
-            reveals.forEach((el) => el.classList.add('is-visible'));
-            return;
-        }
-        const obs = new IntersectionObserver((entries, o) => {
-            entries.forEach((e) => {
-                if (e.isIntersecting) {
-                    e.target.classList.add('is-visible');
-                    o.unobserve(e.target);
-                }
-            });
-        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-        reveals.forEach((el) => obs.observe(el));
-    }
-
     /* ------------------------------------------------------------
        Seafarer profile (local draft; the API has no auth yet)
        ------------------------------------------------------------ */
@@ -717,7 +673,7 @@
                 }
 
                 grid.innerHTML = list.map((article, i) => {
-                    const srcset = unsplashSrcset(article.image, [320, 400, 480, 600, 768, 1000], '72');
+                    const srcset = unsplashSrcset(article.image, [320, 400, 480, 600, 768], '68');
                     const imgAttrs = srcset
                         ? ` srcset="${escapeHtml(srcset)}" sizes="(max-width: 799px) calc(100vw - 4.4rem), calc(50vw - 4rem)"`
                         : '';
@@ -746,8 +702,6 @@
     }
 
     function init() {
-        markActiveNav();
-        initReveal();
         loadJobDetail();
         loadArticleDetail();
         loadInsightList();

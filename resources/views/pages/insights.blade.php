@@ -39,8 +39,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://images.unsplash.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/pages.css">
+    <link rel="stylesheet" href="css/styles.min.css?v=c6f3ebeab1">
+    <link rel="stylesheet" href="css/pages.min.css?v=12ac9f5737">
 
     <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -283,7 +283,7 @@
                 <div class="insights-grid" id="insights-grid" data-insights-grid>
                     <article class="insight reveal">
                         <div class="insight__media">
-                            <img src="https://images.unsplash.com/photo-1516214104703-d870798883c5?auto=format&fit=crop&q=80&w=1000" alt="Container ship at sea" loading="lazy">
+                            <img src="https://images.unsplash.com/photo-1516214104703-d870798883c5?auto=format&fit=crop&q=68&w=768" alt="Container ship at sea" loading="lazy">
                         </div>
                         <div class="insight__body">
                             <div class="insight__meta"><span>Career guide</span><span>24 September 2026 · 5 min read</span></div>
@@ -298,7 +298,7 @@
 
                     <article class="insight reveal">
                         <div class="insight__media">
-                            <img src="https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&q=80&w=1000" alt="Deck equipment on a vessel" loading="lazy">
+                            <img src="https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&q=68&w=768" alt="Deck equipment on a vessel" loading="lazy">
                         </div>
                         <div class="insight__body">
                             <div class="insight__meta"><span>Certification</span><span>20 September 2026 · 4 min read</span></div>
@@ -313,7 +313,7 @@
 
                     <article class="insight reveal">
                         <div class="insight__media">
-                            <img src="https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&q=80&w=1000" alt="Crew preparing equipment on deck" loading="lazy">
+                            <img src="https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&q=68&w=768" alt="Crew preparing equipment on deck" loading="lazy">
                         </div>
                         <div class="insight__body">
                             <div class="insight__meta"><span>Career guide</span><span>12 August 2026 · 5 min read</span></div>
@@ -622,11 +622,11 @@
 </div>
 
     <script>window.ARDSON_CONFIG = { apiBase: '/api/v1' };</script>
-    <script src="js/sanitize.js" defer></script>
-    <script src="js/fallback.js" defer></script>
-    <script src="js/site.js" defer></script>
-    <script src="js/pages.js" defer></script>
-    <script src="js/app.js" defer></script>
+    <script src="js/sanitize.min.js?v=0ab2235321" defer></script>
+    <script src="js/fallback.min.js?v=f4e01b35d0" defer></script>
+    <script src="js/site.min.js?v=005d038896" defer></script>
+    <script src="js/pages.min.js?v=702b12cad7" defer></script>
+    <script src="js/app.min.js?v=b4358c1453" defer></script>
 </body>
 </html>
 

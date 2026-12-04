@@ -9,10 +9,8 @@
     <title>Admin Sign In — Ardson Maritime</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/styles.css">
-    <link rel="stylesheet" href="../css/admin.css">
-    <link rel="stylesheet" href="../css/admin-mobile.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.min.css?v=c6f3ebeab1">
     <style>
         body { background: var(--sea-950); }
         .auth-wrap {
@@ -52,6 +50,7 @@
         }
         .auth-card p { color: var(--ink-soft); font-size: 0.9rem; margin: 0 0 1.75rem; }
         .auth-card .btn { margin-top: 1.25rem; }
+        @media (max-width: 480px) { .auth-card { padding: 1.75rem 1.35rem; } .auth-card h1 { font-size: 1.7rem; } }
         .auth-meta {
             position: absolute;
             bottom: 1.5rem;
@@ -107,8 +106,7 @@
             el.textContent = String(new Date().getFullYear());
         });
     </script>
-    <script src="../js/admin-utils.js" defer></script>
-    <script src="../js/admin.js" defer></script>
+    <script src="../js/admin-login.min.js?v=e510353f0e" defer></script>
 </body>
 </html>
 @endverbatim

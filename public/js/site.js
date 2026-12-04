@@ -70,6 +70,22 @@
      * escaping does not stop a `javascript:` URL. Only allow normal web,
      * mail and phone schemes plus relative paths.
      */
+    /** Downscale non-hero Unsplash artwork without changing its aspect. */
+    function cardImageUrl(value) {
+        const safe = safeUrl(value, '');
+        if (!safe) return '';
+        try {
+            const url = new URL(safe, window.location.href);
+            if (url.hostname === 'images.unsplash.com') {
+                url.searchParams.set('q', '68');
+                url.searchParams.set('w', '768');
+            }
+            return url.href;
+        } catch (_e) {
+            return safe;
+        }
+    }
+
     function safeUrl(value, fallback = '#') {
         const url = String(value == null ? '' : value).trim();
         if (!url) return fallback;
@@ -425,22 +441,40 @@
             if (slide.image) {
                 const src = safeUrl(slide.image, '');
                 if (src) {
-                    img.setAttribute('src', src);
-                    if (src.includes('.webp')) {
-                        img.setAttribute('srcset', src.replace(/\.webp$/, '-1200.webp') + ' 1200w, ' + src + ' 2400w');
+                    // Hero artwork is decorative and full-bleed; q=80 is
+                    // visually indistinguishable at these widths and smaller.
+                    const optimized = /[?&]q=\d+\b/.test(src)
+                        ? src.replace(/([?&])q=\d+\b/, '$1q=80')
+                        : src;
+                    const displaySrc = /[?&]w=2400\b/.test(optimized)
+                        ? optimized.replace(/([?&])w=2400\b/, '$1w=1600')
+                        : optimized;
+                    img.setAttribute('src', displaySrc);
+                    if (optimized.includes('.webp')) {
+                        img.setAttribute('srcset', optimized.replace(/\.webp$/, '-1200.webp') + ' 1200w, ' + optimized + ' 2400w');
                         img.setAttribute('sizes', '100vw');
-                    } else if (/[?&]w=2400\b/.test(src)) {
-                        const widths = [640, 960, 1280, 1920, 2400];
-                        img.setAttribute('srcset', widths.map((width) => src.replace(/([?&])w=2400\b/, '$1w=' + width) + ' ' + width + 'w').join(', '));
+                    } else if (/[?&]w=2400\b/.test(optimized)) {
+                        const widths = [640, 960, 1280, 1600, 1920];
+                        img.setAttribute('srcset', widths.map((width) => optimized.replace(/([?&])w=2400\b/, '$1w=' + width) + ' ' + width + 'w').join(', '));
                         img.setAttribute('sizes', '100vw');
                     }
                 }
             }
             img.setAttribute('alt', '');
-            // Only the first slide is the LCP candidate. The rest load lazily.
+            // Only the first slide is the LCP candidate. Defer the rest until
+            // their slide is activated; lazy-loading alone still fetches them
+            // because every slide occupies the same viewport.
             img.setAttribute('loading', index === 0 ? 'eager' : 'lazy');
             img.setAttribute('fetchpriority', index === 0 ? 'high' : 'low');
             img.setAttribute('decoding', 'async');
+            if (index > 0 && img.hasAttribute('src')) {
+                img.dataset.heroSrc = img.getAttribute('src');
+                img.removeAttribute('src');
+                if (img.hasAttribute('srcset')) {
+                    img.dataset.heroSrcset = img.getAttribute('srcset');
+                    img.removeAttribute('srcset');
+                }
+            }
             el.appendChild(img);
         }
 
@@ -576,6 +610,16 @@
                 const on = i === this.current;
                 el.classList.toggle('is-active', on);
                 el.setAttribute('aria-hidden', on ? 'false' : 'true');
+                const image = el.querySelector('img[data-hero-src]');
+                if (on && image) {
+                    image.setAttribute('src', image.dataset.heroSrc);
+                    if (image.dataset.heroSrcset) {
+                        image.setAttribute('srcset', image.dataset.heroSrcset);
+                        image.setAttribute('sizes', '100vw');
+                    }
+                    image.removeAttribute('data-hero-src');
+                    image.removeAttribute('data-hero-srcset');
+                }
                 const video = el.querySelector('video');
                 if (video) {
                     if (on) {
@@ -727,7 +771,7 @@
                 <div id="${esc(id)}" class="audience__card reveal is-visible">
                     <div>
                         <span class="audience__tag">${esc(item.tag || AUDIT_TEXT)}</span>
-                        ${item.image ? `<div class="audience__media"><img src="${esc(safeUrl(item.image, ''))}" alt="" loading="lazy"></div>` : ''}
+                        ${item.image ? `<div class="audience__media"><img src="${esc(cardImageUrl(item.image))}" alt="" loading="lazy"></div>` : ''}
                         <h3>${esc(item.title || AUDIT_TEXT)}</h3>
                         <p>${esc(item.text || AUDIT_TEXT)}</p>
                         <ul class="feature-list">${bullets}</ul>

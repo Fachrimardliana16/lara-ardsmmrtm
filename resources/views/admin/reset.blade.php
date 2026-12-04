@@ -9,10 +9,8 @@
     <title>Set Password — Ardson Maritime</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/styles.css">
-    <link rel="stylesheet" href="../css/admin.css">
-    <link rel="stylesheet" href="../css/admin-mobile.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.min.css?v=c6f3ebeab1">
     <style>
         body { background: var(--sea-950); }
         .auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 2rem 1.5rem; position: relative; overflow: hidden; }
@@ -23,6 +21,7 @@
         .auth-card h1 { font-family: var(--serif); font-size: 2rem; line-height: 1.1; color: var(--sea-950); margin: 0 0 .4rem; letter-spacing: -.02em; }
         .auth-card p { color: var(--ink-soft); font-size: .9rem; margin: 0 0 1.75rem; }
         .auth-card .btn { margin-top: 1.25rem; }
+        @media (max-width: 480px) { .auth-card { padding: 1.75rem 1.35rem; } .auth-card h1 { font-size: 1.7rem; } }
         .auth-meta { position: absolute; bottom: 1.5rem; left: 0; right: 0; text-align: center; color: rgba(255,255,255,.5); font-size: .75rem; letter-spacing: .04em; }
     </style>
 </head>

@@ -39,8 +39,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://images.unsplash.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/pages.css">
+    <link rel="stylesheet" href="css/styles.min.css?v=c6f3ebeab1">
+    <link rel="stylesheet" href="css/pages.min.css?v=12ac9f5737">
 
     <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -596,11 +596,11 @@
 </div>
 
     <script>window.ARDSON_CONFIG = { apiBase: '/api/v1' };</script>
-    <script src="js/sanitize.js" defer></script>
-    <script src="js/fallback.js" defer></script>
-    <script src="js/site.js" defer></script>
-    <script src="js/pages.js" defer></script>
-    <script src="js/app.js" defer></script>
+    <script src="js/sanitize.min.js?v=0ab2235321" defer></script>
+    <script src="js/fallback.min.js?v=f4e01b35d0" defer></script>
+    <script src="js/site.min.js?v=005d038896" defer></script>
+    <script src="js/pages.min.js?v=702b12cad7" defer></script>
+    <script src="js/app.min.js?v=b4358c1453" defer></script>
 </body>
 </html>
 

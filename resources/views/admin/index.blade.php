@@ -9,10 +9,10 @@
     <title>Admin Console — Ardson Maritime</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/styles.css">
-    <link rel="stylesheet" href="../css/admin.css">
-    <link rel="stylesheet" href="../css/admin-mobile.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/styles.min.css?v=c6f3ebeab1">
+    <link rel="stylesheet" href="../css/admin.min.css?v=90ab1b29de">
+    <link rel="stylesheet" href="../css/admin-mobile.min.css?v=49790e8b5a">
 </head>
 <body>
 <a class="skip-link" href="#admin-main">Skip to main content</a>
@@ -1703,9 +1703,9 @@
             window.location.replace('/admin/login');
         }
     </script>
-    <script src="../js/sanitize.js" defer></script>
-    <script src="../js/admin-utils.js" defer></script>
-    <script src="../js/admin.js" defer></script>
+    <script src="../js/sanitize.min.js?v=0ab2235321" defer></script>
+    <script src="../js/admin-utils.min.js?v=a6bf817fcb" defer></script>
+    <script src="../js/admin.min.js?v=4968a62dde" defer></script>
 </body>
 </html>
 @endverbatim

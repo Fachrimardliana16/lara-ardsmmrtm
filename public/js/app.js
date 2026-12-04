@@ -191,6 +191,30 @@
     /* ------------------------------------------------------------
        SCROLL REVEAL
        ------------------------------------------------------------ */
+    /** Mark the current page in desktop/mobile navigation. */
+    function markActiveNav() {
+        const page = document.body.getAttribute('data-page');
+        if (!page) return;
+        const mark = (rootSel) => {
+            $$(`${rootSel} [data-nav-page]`).forEach((a) => {
+                if (a.getAttribute('data-nav-page') !== page) return;
+                a.classList.add('is-active');
+                a.setAttribute('aria-current', 'page');
+                const group = a.closest('.nav-group, .mobile-group');
+                if (!group) return;
+                const toggle = group.querySelector('[data-dropdown-toggle], [data-accordion]');
+                if (toggle) toggle.classList.add('is-active');
+                if (group.classList.contains('mobile-group')) {
+                    const sub = group.querySelector('.mobile-sub');
+                    if (sub) sub.classList.add('is-open');
+                }
+            });
+        };
+        mark('.main-nav');
+        mark('.mobile-menu');
+        mark('.header-actions');
+    }
+
     function initReveal() {
         const reveals = $$('.reveal');
         if (!reveals.length) return;
@@ -371,6 +395,8 @@
 
         const countEl = $('#job-count-visible');
         if (countEl) countEl.textContent = String(visibleCount);
+        const countLabel = $('[data-job-count-label]');
+        if (countLabel) countLabel.textContent = visibleCount === 1 ? 'position' : 'positions';
         const emptyEl = $('#jobs-empty');
         if (emptyEl) {
             emptyEl.classList.toggle('is-visible', visibleCount === 0);
@@ -807,6 +833,7 @@
 
     function init() {
         initNavigation();
+        markActiveNav();
         initReveal();
         initModals();
         initJobBoard();

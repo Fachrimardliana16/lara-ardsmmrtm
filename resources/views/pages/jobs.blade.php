@@ -39,8 +39,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://images.unsplash.com">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/pages.css">
+    <link rel="stylesheet" href="css/styles.min.css?v=c6f3ebeab1">
+    <link rel="stylesheet" href="css/pages.min.css?v=12ac9f5737">
 
     <script type="application/ld+json">{
   "@context": "https://schema.org",
@@ -285,11 +285,11 @@
                     <button type="button" class="tab-btn is-active" data-tab="all" role="tab" aria-selected="true">All ranks</button>
                     <button type="button" class="tab-btn" data-tab="deck" role="tab" aria-selected="false">Deck Department</button>
                     <button type="button" class="tab-btn" data-tab="engine" role="tab" aria-selected="false">Engine Department</button>
-                    <span class="job-count"><strong id="job-count-visible">0</strong> positions</span>
+                    <span class="job-count"><strong id="job-count-visible">0</strong> <span data-job-count-label>positions</span></span>
                 </div>
 
                 <div id="job-cards-container" class="jobs-grid">
-                    <!-- Rendered by js/app.js -->
+                    <!-- Rendered by js/app.min.js?v=b4358c1453 -->
                 </div>
 
                 <div id="jobs-loading" class="jobs-skeleton" aria-hidden="true">
@@ -634,11 +634,10 @@
 </div>
 
     <script>window.ARDSON_CONFIG = { apiBase: '/api/v1' };</script>
-    <script src="js/sanitize.js" defer></script>
-    <script src="js/fallback.js" defer></script>
-    <script src="js/site.js" defer></script>
-    <script src="js/pages.js" defer></script>
-    <script src="js/app.js" defer></script>
+    <script src="js/sanitize.min.js?v=0ab2235321" defer></script>
+    <script src="js/fallback.min.js?v=f4e01b35d0" defer></script>
+    <script src="js/site.min.js?v=005d038896" defer></script>
+    <script src="js/app.min.js?v=b4358c1453" defer></script>
 </body>
 </html>
 

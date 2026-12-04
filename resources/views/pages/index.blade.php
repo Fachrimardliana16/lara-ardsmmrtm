@@ -39,10 +39,12 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://images.unsplash.com">
     <link rel="preload" as="image" fetchpriority="high"
-        href="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=85&w=2400">
+        href="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1600"
+        imagesrcset="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=640 640w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=960 960w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1280 1280w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1600 1600w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1920 1920w"
+        imagesizes="100vw">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/pages.css">
+    <link rel="stylesheet" href="css/styles.min.css?v=c6f3ebeab1">
+    <link rel="stylesheet" href="css/pages.min.css?v=12ac9f5737">
 
     <script type="application/ld+json">
     {
@@ -262,7 +264,10 @@
              ============================================================ -->
         <section id="home" class="hero" data-hero>
             <div class="hero__bg" aria-hidden="true" data-hero-slides>
-                <img class="hero-slide__media" data-hero-image src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=85&w=2400" alt="" loading="eager" fetchpriority="high">
+                <img class="hero-slide__media" data-hero-image
+                    src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1600"
+                    srcset="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=640 640w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=960 960w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1280 1280w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1600 1600w, https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=1920 1920w"
+                    sizes="100vw" alt="" loading="eager" fetchpriority="high" decoding="async">
                 <span class="hero__scrim"></span>
             </div>
 
@@ -329,7 +334,7 @@
                         <div>
                             <span class="audience__tag">For seafarers</span>
                             <div class="audience__media">
-                                <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=80&w=900" alt="Officer on deck" loading="lazy">
+                                <img src="https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&q=68&w=768" alt="Officer on deck" loading="lazy">
                             </div>
                             <h3>Your next voyage starts here</h3>
                             <p>
@@ -362,7 +367,7 @@
                         <div>
                             <span class="audience__tag">For principals</span>
                             <div class="audience__media">
-                                <img src="https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&q=80&w=900" alt="Officer on the bridge" loading="lazy">
+                                <img src="https://images.unsplash.com/photo-1559136555-9303baea8ebd?auto=format&fit=crop&q=68&w=768" alt="Officer on the bridge" loading="lazy">
                             </div>
                             <h3>Crew that meet your standard</h3>
                             <p>
@@ -459,7 +464,7 @@
                 </div>
 
                 <div id="job-cards-container" class="jobs-grid" data-limit="6">
-                    <!-- Rendered by js/app.js -->
+                    <!-- Rendered by js/app.min.js?v=b4358c1453 -->
                 </div>
 
                 <div id="jobs-loading" class="jobs-skeleton" aria-hidden="true">
@@ -542,7 +547,7 @@
                 <div class="insights-grid" data-insights-grid data-limit="2">
                     <article class="insight reveal">
                         <div class="insight__media">
-                            <img src="https://images.unsplash.com/photo-1516214104703-d870798883c5?auto=format&fit=crop&q=80&w=1000" alt="Container ship at sea" loading="lazy">
+                            <img src="https://images.unsplash.com/photo-1516214104703-d870798883c5?auto=format&fit=crop&q=68&w=768" alt="Container ship at sea" loading="lazy">
                         </div>
                         <div class="insight__body">
                             <div class="insight__meta"><span>Career guide</span><span>24 September 2026 · 5 min read</span></div>
@@ -557,7 +562,7 @@
 
                     <article class="insight reveal">
                         <div class="insight__media">
-                            <img src="https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&q=80&w=1000" alt="Deck equipment on a vessel" loading="lazy">
+                            <img src="https://images.unsplash.com/photo-1509316975850-ff9c5deb0cd9?auto=format&fit=crop&q=68&w=768" alt="Deck equipment on a vessel" loading="lazy">
                         </div>
                         <div class="insight__body">
                             <div class="insight__meta"><span>Certification</span><span>20 September 2026 · 4 min read</span></div>
@@ -971,11 +976,11 @@
             gtag('config', window.ARDSON_CONFIG.ga4Id);
         }
     </script>
-    <script src="js/sanitize.js" defer></script>
-    <script src="js/fallback.js" defer></script>
-    <script src="js/site.js" defer></script>
-    <script src="js/pages.js" defer></script>
-    <script src="js/app.js" defer></script>
+    <script src="js/sanitize.min.js?v=0ab2235321" defer></script>
+    <script src="js/fallback.min.js?v=f4e01b35d0" defer></script>
+    <script src="js/site.min.js?v=005d038896" defer></script>
+    <script src="js/pages.min.js?v=702b12cad7" defer></script>
+    <script src="js/app.min.js?v=b4358c1453" defer></script>
 </body>
 </html>
 @endverbatim

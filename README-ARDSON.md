@@ -8,10 +8,14 @@ Migrasi ini membungkus seluruh front page + admin panel ke aplikasi Laravel, sam
   Hasil migrasi dari halaman publik (`index.html`, `jobs.html`, dst).
 - `resources/views/admin/*.blade.php`  
   Hasil migrasi dari admin panel (`admin/index.html`, `admin/login.html`).
-- `public/css`, `public/js`, `public/assets`, `public/docs`  
-  Aset statis dari project lama.
+- `public/css`, `public/js`, `public/assets`  
+  Sumber aset statis dan hasil minify (`*.min.css`, `*.min.js`).
+- `scripts/build-assets.mjs`  
+  Minify CSS/JS dan menulis ulang referensi view dengan hash cache-busting.
+- `database/ardson-api/`  
+  Schema SQLite/MySQL kanonik. Private state ada di `storage/api/` (di luar `public/`).
 - `public/api/*`  
-  Legacy API PHP lama dipertahankan (public + admin endpoints) untuk menjaga kompatibilitas penuh.
+  API PHP standalone (public + admin endpoints); file privat dan script legacy sudah dipindahkan/dihapus.
 - `routes/web.php`  
   Routing front/admin untuk URL clean (`/jobs`) dan URL lama (`/jobs.html`).
 - `routes/api.php`  
@@ -26,9 +30,17 @@ Migrasi ini membungkus seluruh front page + admin panel ke aplikasi Laravel, sam
 ## Menjalankan lokal
 
 ```bash
-cd laravel
+composer install
+npm install
+npm run build:assets
 php artisan serve
 ```
+
+Jalankan `npm run build:assets` setiap kali `public/css` atau `public/js`
+berubah. Script ini meminify aset dan memperbarui `?v=<hash>` di view.
+
+Untuk produksi, aktifkan gzip/brotli dan cache immutable untuk `.min.*`
+(contoh: `docs/deploy/nginx.conf.example`).
 
 Default:
 - Front page: `http://127.0.0.1:8000/`
