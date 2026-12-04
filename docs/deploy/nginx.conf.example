@@ -17,15 +17,21 @@ server {
     gzip on;
     gzip_comp_level 6;
     gzip_min_length 256;
-    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+    gzip_types text/plain text/css text/xml application/xml application/javascript application/json image/svg+xml;
     # Enable only when ngx_brotli is installed.
     # brotli on;
     # brotli_comp_level 5;
-    # brotli_types text/plain text/css application/javascript application/json image/svg+xml;
+    # brotli_types text/plain text/css text/xml application/xml application/javascript application/json image/svg+xml;
 
     location ~* \.(css|js|svg|woff2)$ {
         expires 1y;
         add_header Cache-Control "public, max-age=31536000, immutable";
+        access_log off;
+    }
+
+    location ~* \.webp$ {
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000";
         access_log off;
     }
 
